@@ -1,0 +1,87 @@
+
+
+# Build outputs, dependencies and caches
+build/
+.build/
+dist/
+.gradle/
+.kotlin/
+*.app/
+*.apk
+*.aab
+*.ipa
+*.dmg
+*.pkg
+*.o
+*.a
+*.dylib
+*.so
+*.class
+*.jar
+node_modules/
+venv/
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.swiftpm/
+.DS_Store
+local.properties
+
+# Credentials and signing material
+.env*
+*.env
+*.env.*
+.signing/
+credentials*.json
+token.json
+tokens.json
+*credential*.json
+client_secret*.json
+*oauth*.json
+*service-account*.json
+id_rsa
+id_ecdsa
+id_ed25519
+*.ppk
+*.key
+*.pem
+*.p8
+*.p12
+*.pfx
+*.cer
+*.crt
+*.der
+*.jks
+*.keystore
+*.keychain*
+*.mobileprovision
+*.provisionprofile
+
+# Local records and captures
+state/
+logs/
+*.log
+*.log.*
+*.db
+*.db-*
+*.sqlite*
+*.m4a
+*.mp3
+*.wav
+*.aac
+*.caf
+*.flac
+*.ogg
+*.mov
+*.mp4
+*.heic
+[Ss]creenshot*/
+[Ss]creen[Ss]hot*
+Screen Shot *
+Ekran Resmi *
+Ekran Görüntüsü *
+
+# Gradle Wrapper is required to build from a clean checkout
+!/Android/gradle/wrapper/gradle-wrapper.jar

@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0b0f19" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <title>BeamDrop — Şifreli Aktarım</title>
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="icon" type="image/png" href="/icon.png" />
+  <style>
+    :root {
+      --bg: #0b0f19;
+      --card: #131a2a;
+      --card-2: #1a2338;
+      --border: rgba(255, 255, 255, 0.09);
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #3b82f6;
+      --accent-2: #6366f1;
+      --green: #22c55e;
+      --amber: #f59e0b;
+      --red: #ef4444;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 16px 14px 40px;
+    }
+    .wrap { max-width: 540px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+    .header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 12px 14px; background: var(--card); border: 1px solid var(--border); border-radius: 16px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .logo {
+      width: 38px; height: 38px; border-radius: 11px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      display: flex; align-items: center; justify-content: center; font-size: 18px;
+    }
+    .brand-title { font-weight: 700; font-size: 16px; display: flex; align-items: center; gap: 6px; }
+    .badge {
+      font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 6px;
+      background: rgba(34, 197, 94, 0.16); color: var(--green); font-family: monospace;
+    }
+    .sub { font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 6px; margin-top: 2px; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--amber); display: inline-block; }
+    .dot.ok { background: var(--green); box-shadow: 0 0 8px var(--green); }
+    .dot.err { background: var(--red); }
+
+    .card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 16px;
+      padding: 14px; display: flex; flex-direction: column; gap: 10px;
+    }
+    .card-head { display: flex; align-items: center; justify-content: space-between; font-size: 13px; font-weight: 700; }
+    .muted { color: var(--muted); font-size: 12px; }
+
+    .btn {
+      border: none; border-radius: 12px; padding: 12px 14px; font-size: 14px; font-weight: 600;
+      cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      transition: transform 0.08s ease, opacity 0.15s ease;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn-primary { background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: #fff; width: 100%; }
+    .btn-secondary { background: var(--card-2); color: var(--text); border: 1px solid var(--border); }
+    .btn-sm { padding: 8px 11px; font-size: 12px; border-radius: 9px; }
+
+    textarea, input[type="text"] {
+      width: 100%; background: var(--card-2); color: var(--text);
+      border: 1px solid var(--border); border-radius: 12px; padding: 11px 12px;
+      font-size: 14px; font-family: inherit; resize: vertical; outline: none;
+    }
+    textarea:focus, input[type="text"]:focus { border-color: var(--accent); }
+
+    .row { display: flex; gap: 8px; }
+    .row > * { flex: 1; }
+
+    .clip-box {
+      background: var(--card-2); border: 1px solid var(--border); border-radius: 12px;
+      padding: 10px 12px; font-size: 13px; line-height: 1.45; white-space: pre-wrap;
+      word-break: break-word; max-height: 140px; overflow-y: auto;
+    }
+
+    .file-item {
+      background: var(--card-2); border: 1px solid var(--border); border-radius: 12px;
+      padding: 11px 12px; display: flex; flex-direction: column; gap: 8px;
+    }
+    .file-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .file-name { font-size: 13px; font-weight: 600; word-break: break-all; }
+    .file-meta { font-size: 11px; color: var(--muted); }
+    .progress-bar {
+      width: 100%; height: 6px; background: rgba(255,255,255,0.08); border-radius: 99px; overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent), var(--green));
+      transition: width 0.15s ease;
+    }
+    .preview-img {
+      max-width: 100%; max-height: 220px; border-radius: 10px; object-fit: contain; background: #000;
+    }
+    .toast {
+      position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%);
+      background: #1e293b; color: #fff; border: 1px solid rgba(255,255,255,0.16);
+      padding: 10px 16px; border-radius: 99px; font-size: 13px; font-weight: 600;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.45); opacity: 0; pointer-events: none;
+      transition: opacity 0.2s ease; z-index: 99;
+    }
+    .toast.show { opacity: 1; }
+    .hidden { display: none !important; }
+    .switch-row { display: flex; align-items: center; justify-content: space-between; font-size: 12px; color: var(--muted); }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="header">
+      <div class="brand">
+        <div class="logo">🔒</div>
+        <div>
+          <div class="brand-title">BeamDrop <span class="badge">AES-256-GCM</span></div>
+          <div class="sub">
+            <span id="statusDot" class="dot"></span>
+            <span id="statusText">Bağlanıyor...</span>
+          </div>
+        </div>
+      </div>
+      <div class="muted" id="fpBadge" style="font-family: monospace; font-size: 11px;">----</div>
+    </div>
+
+    <div id="setupCard" class="card hidden">
+      <div class="card-head">🔑 Eşleştirme Anahtarı Gerekli</div>
+      <div class="muted">
+        Mac'indeki BeamDrop menüsünden QR kodu okut veya kopyaladığın bağlantı linkini aşağıya yapıştır.
+      </div>
+      <input id="manualLinkInput" type="text" placeholder="https://192.168.x.x:8443/#key=..." />
+      <button id="saveManualKeyBtn" class="btn btn-primary">Bağlan</button>
+    </div>
+
+    <div id="mainUI" class="hidden" style="display: flex; flex-direction: column; gap: 14px;">
+      <!-- Send Files -->
+      <div class="card">
+        <div class="card-head">
+          <span>📤 Samsung → Mac Dosya Gönder</span>
+          <span class="muted">Şifreli</span>
+        </div>
+        <input id="fileInput" type="file" multiple class="hidden" />
+        <button id="pickFilesBtn" class="btn btn-primary">📁 Dosya / Fotoğraf Seç ve Gönder</button>
+        <div id="uploadStatus" class="hidden">
+          <div class="muted" id="uploadLabel" style="margin-bottom: 6px;">Yükleniyor...</div>
+          <div class="progress-bar"><div id="uploadProgress" class="progress-fill"></div></div>
+        </div>
+      </div>
+
+      <!-- Clipboard Sync -->
+      <div class="card">
+        <div class="card-head">
+          <span>📋 Şifreli Ortak Pano</span>
+          <span class="muted">Mac ↔ Samsung</span>
+        </div>
+
+        <div id="incomingClipWrap" class="hidden" style="display:flex; flex-direction:column; gap:8px;">
+          <div class="muted">Mac'te kopyalanan son yazı:</div>
+          <div id="incomingClipText" class="clip-box"></div>
+          <button id="copyIncomingBtn" class="btn btn-secondary btn-sm">📋 Samsung Panosuna Kopyala</button>
+        </div>
+
+        <textarea id="sendClipInput" rows="2" placeholder="Mac'e göndermek istediğin yazıyı yaz veya yapıştır..."></textarea>
+        <div class="row">
+          <button id="pasteAndSendBtn" class="btn btn-secondary btn-sm">📥 Yapıştır & Gönder</button>
+          <button id="sendClipBtn" class="btn btn-primary btn-sm">Mac'e Gönder</button>
+        </div>
+      </div>
+
+      <!-- Incoming Files from Mac -->
+      <div class="card">
+        <div class="card-head">
+          <span>📥 Mac'ten Gelen Dosyalar</span>
+          <label class="switch-row" style="gap:6px; cursor:pointer;">
+            <input id="autoDownloadToggle" type="checkbox" checked />
+            <span>Otomatik İndir</span>
+          </label>
+        </div>
+        <div id="incomingFilesList" style="display:flex; flex-direction:column; gap:10px;">
+          <div class="muted" id="emptyFilesMsg">Henüz dosya gelmedi. Mac'te menü ikonuna dosya sürükleyip bırakabilirsin.</div>
+        </div>
+      </div>
+
+      <div class="card" style="padding:10px 14px;">
+        <div class="row" style="align-items:center;">
+          <a href="/api/ca.crt" class="muted" style="text-decoration:none; font-size:11px;">🛡️ Yerel Sertifikayı İndir (Opsiyonel)</a>
+          <button id="resetKeyBtn" class="btn btn-secondary btn-sm" style="flex:0 0 auto; font-size:11px; padding:6px 10px;">Anahtarı Sıfırla</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    (() => {
+      const STORAGE_KEY = "beamdrop_key_v1";
+      const AUTO_DL_KEY = "beamdrop_autodl_v1";
+
+      let rawKeyBytes = null;
+      let aesKey = null;
+      let authToken = null;
+      let chunkSize = 4 * 1024 * 1024;
+      let eventSource = null;
+      let latestClipStr = "";
+      const knownOfferIds = new Set();
+
+      const $ = (id) => document.getElementById(id);
+
+      function showToast(msg) {
+        const t = $("toast");
+        t.textContent = msg;
+        t.classList.add("show");
+        setTimeout(() => t.classList.remove("show"), 2400);
+      }
+
+      function fromBase64Url(str) {
+        const pad = str.length % 4 === 0 ? "" : "=".repeat(4 - (str.length % 4));
+        const b64 = str.replace(/-/g, "+").replace(/_/g, "/") + pad;
+        const bin = atob(b64);
+        const out = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+        return out;
+      }
+
+      function toBase64Url(buf) {
+        const bytes = new Uint8Array(buf);
+        let bin = "";
+        for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+        return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+      }
+
+      function toBase64(bytes) {
+        let bin = "";
+        const step = 0x8000;
+        for (let i = 0; i < bytes.length; i += step) {
+          bin += String.fromCharCode.apply(null, bytes.subarray(i, i + step));
+        }
+        return btoa(bin);
+      }
+
+      function fromBase64(b64) {
+        const bin = atob(b64);
+        const out = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+        return out;
+      }
+
+      function formatSize(bytes) {
+        if (bytes < 1024) return bytes + " B";
+        if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + " KB";
+        if (bytes < 1024 * 1024 * 1024) return (bytes / (1024 * 1024)).toFixed(1) + " MB";
+        return (bytes / (1024 * 1024 * 1024)).toFixed(2) + " GB";
+      }
+
+      async function initCrypto(keyB64Url) {
+        if (!window.crypto || !window.crypto.subtle) {
+          throw new Error("Tarayıcı WebCrypto API'yi engelledi. Lütfen HTTPS bağlantısını kullanın.");
+        }
+        const bytes = fromBase64Url(keyB64Url.trim());
+        if (bytes.length !== 32) {
+          throw new Error("Geçersiz şifreleme anahtarı.");
+        }
+        rawKeyBytes = bytes;
+        aesKey = await crypto.subtle.importKey("raw", bytes, { name: "AES-GCM" }, false, ["encrypt", "decrypt"]);
+        const hmacKey = await crypto.subtle.importKey("raw", bytes, { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+        const sig = await crypto.subtle.sign("HMAC", hmacKey, new TextEncoder().encode("beamdrop-auth-v1"));
+        authToken = toBase64Url(sig);
+
+        const hash = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
+        const hex = Array.from(hash.slice(0, 4)).map((b) => b.toString(16).padStart(2, "0").toUpperCase()).join("");
+        $("fpBadge").textContent = "Kilit: " + hex.slice(0, 4) + "-" + hex.slice(4, 8);
+      }
+
+      async function encryptBytes(u8) {
+        const iv = crypto.getRandomValues(new Uint8Array(12));
+        const ct = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, aesKey, u8));
+        const out = new Uint8Array(12 + ct.length);
+        out.set(iv, 0);
+        out.set(ct, 12);
+        return out;
+      }
+
+      async function decryptBytes(buf) {
+        const bytes = new Uint8Array(buf);
+        const iv = bytes.slice(0, 12);
+        const ct = bytes.slice(12);
+        const pt = await crypto.subtle.decrypt({ name: "AES-GCM", iv }, aesKey, ct);
+        return new Uint8Array(pt);
+      }
+
+      async function encryptString(str) {
+        const enc = await encryptBytes(new TextEncoder().encode(str));
+        return toBase64(enc);
+      }
+
+      async function decryptString(b64) {
+        const pt = await decryptBytes(fromBase64(b64));
+        return new TextDecoder().decode(pt);
+      }
+
+      function setStatus(state, text) {
+        const dot = $("statusDot");
+        dot.className = "dot" + (state === "ok" ? " ok" : state === "err" ? " err" : "");
+        $("statusText").textContent = text;
+      }
+
+      async function apiFetch(url, options = {}) {
+        const headers = Object.assign({}, options.headers || {}, {
+          Authorization: "Bearer " + authToken
+        });
+        const res = await fetch(url, Object.assign({}, options, { headers }));
+        if (!res.ok) {
+          throw new Error("HTTP " + res.status);
+        }
+        return res;
+      }
+
+      async function handleIncomingClipboard(payload) {
+        try {
+          const text = await decryptString(payload.encText);
+          latestClipStr = text;
+          $("incomingClipText").textContent = text;
+          $("incomingClipWrap").classList.remove("hidden");
+        } catch (e) {
+          console.error("Clipboard decrypt err", e);
+        }
+      }
+
+      async function handleIncomingOffer(offer, isInitialLoad = false) {
+        if (knownOfferIds.has(offer.id)) return;
+        knownOfferIds.add(offer.id);
+
+        try {
+          const metaStr = await decryptString(offer.encMeta);
+          const meta = JSON.parse(metaStr);
+          renderOfferCard(offer, meta, !isInitialLoad && $("autoDownloadToggle").checked);
+        } catch (e) {
+          console.error("Offer decrypt err", e);
+        }
+      }
+
+      function renderOfferCard(offer, meta, shouldAutoDownload) {
+        $("emptyFilesMsg").classList.add("hidden");
+        const list = $("incomingFilesList");
+
+        const card = document.createElement("div");
+        card.className = "file-item";
+
+        const top = document.createElement("div");
+        top.className = "file-top";
+
+        const info = document.createElement("div");
+        const nameEl = document.createElement("div");
+        nameEl.className = "file-name";
+        nameEl.textContent = meta.name || "dosya";
+        const metaEl = document.createElement("div");
+        metaEl.className = "file-meta";
+        metaEl.textContent = formatSize(offer.size || 0);
+        info.appendChild(nameEl);
+        info.appendChild(metaEl);
+
+        const dlBtn = document.createElement("button");
+        dlBtn.className = "btn btn-primary btn-sm";
+        dlBtn.style.width = "auto";
+        dlBtn.textContent = "İndir";
+
+        top.appendChild(info);
+        top.appendChild(dlBtn);
+        card.appendChild(top);
+
+        const progWrap = document.createElement("div");
+        progWrap.className = "progress-bar hidden";
+        const progFill = document.createElement("div");
+        progFill.className = "progress-fill";
+        progWrap.appendChild(progFill);
+        card.appendChild(progWrap);
+
+        let cachedBlobURL = null;
+
+        async function downloadAndDecrypt() {
+          if (cachedBlobURL) {
+            triggerSave(cachedBlobURL, meta.name);
+            return;
+          }
+          dlBtn.disabled = true;
+          dlBtn.textContent = "Şifre Çözülüyor...";
+          progWrap.classList.remove("hidden");
+          try {
+            const total = Math.max(1, offer.totalChunks || 1);
+            const decryptedParts = [];
+            for (let i = 0; i < total; i++) {
+              const res = await apiFetch(`/api/download/${encodeURIComponent(offer.id)}/${i}`);
+              const encBuf = await res.arrayBuffer();
+              const plain = await decryptBytes(encBuf);
+              decryptedParts.push(plain);
+              progFill.style.width = Math.round(((i + 1) / total) * 100) + "%";
+            }
+            const blob = new Blob(decryptedParts, { type: meta.mime || "application/octet-stream" });
+            cachedBlobURL = URL.createObjectURL(blob);
+
+            if ((meta.mime || "").startsWith("image/")) {
+              const img = document.createElement("img");
+              img.className = "preview-img";
+              img.src = cachedBlobURL;
+              card.appendChild(img);
+            }
+
+            triggerSave(cachedBlobURL, meta.name);
+            dlBtn.textContent = "Tekrar Kaydet";
+            dlBtn.disabled = false;
+            showToast("İndirildi: " + meta.name);
+          } catch (e) {
+            dlBtn.textContent = "Tekrar Dene";
+            dlBtn.disabled = false;
+            showToast("İndirme hatası: " + e.message);
+          }
+        }
+
+        dlBtn.addEventListener("click", downloadAndDecrypt);
+        list.prepend(card);
+
+        if (shouldAutoDownload) {
+          downloadAndDecrypt();
+        }
+      }
+
+      function triggerSave(blobUrl, filename) {
+        const a = document.createElement("a");
+        a.href = blobUrl;
+        a.download = filename || "dosya";
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+      }
+
+      async function loadInitialState() {
+        const res = await apiFetch("/api/state");
+        const state = await res.json();
+        if (state.chunkSize) chunkSize = state.chunkSize;
+        setStatus("ok", `${state.host || "Mac"} ile bağlı`);
+        if (state.clipboard) {
+          await handleIncomingClipboard(state.clipboard);
+        }
+        if (Array.isArray(state.offers)) {
+          // Render oldest to newest so newest ends up on top
+          for (const offer of state.offers.slice().reverse()) {
+            await handleIncomingOffer(offer, true);
+          }
+        }
+      }
+
+      function connectSSE() {
+        if (eventSource) {
+          eventSource.close();
+          eventSource = null;
+        }
+        eventSource = new EventSource("/api/events?token=" + encodeURIComponent(authToken));
+        eventSource.onopen = () => setStatus("ok", "Şifreli bağlantı aktif");
+        eventSource.onerror = () => setStatus("err", "Yeniden bağlanıyor...");
+        eventSource.addEventListener("clipboard", (ev) => {
+          handleIncomingClipboard(JSON.parse(ev.data));
+        });
+        eventSource.addEventListener("file_offer", (ev) => {
+          handleIncomingOffer(JSON.parse(ev.data), false);
+        });
+      }
+
+      async function sendClipboardText(text) {
+        if (!text || !text.trim()) return;
+        const encText = await encryptString(text);
+        await apiFetch("/api/clipboard", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ encText })
+        });
+        showToast("Mac panosuna gönderildi");
+      }
+
+      async function uploadFiles(files) {
+        if (!files || !files.length) return;
+        $("uploadStatus").classList.remove("hidden");
+        for (let fIdx = 0; fIdx < files.length; fIdx++) {
+          const file = files[fIdx];
+          const totalChunks = Math.max(1, Math.ceil(file.size / chunkSize));
+          $("uploadLabel").textContent = `Şifrelenip gönderiliyor (${fIdx + 1}/${files.length}): ${file.name}`;
+          $("uploadProgress").style.width = "0%";
+
+          const encMeta = await encryptString(JSON.stringify({
+            name: file.name,
+            mime: file.type || "application/octet-stream"
+          }));
+
+          const initRes = await apiFetch("/api/upload/init", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ encMeta, size: file.size, totalChunks })
+          });
+          const { uploadId } = await initRes.json();
+
+          for (let i = 0; i < totalChunks; i++) {
+            const start = i * chunkSize;
+            const end = Math.min(file.size, start + chunkSize);
+            const sliceBuf = await file.slice(start, end).arrayBuffer();
+            const encChunk = await encryptBytes(new Uint8Array(sliceBuf));
+            await apiFetch(`/api/upload/chunk/${encodeURIComponent(uploadId)}/${i}`, {
+              method: "POST",
+              headers: { "Content-Type": "application/octet-stream" },
+              body: encChunk
+            });
+            $("uploadProgress").style.width = Math.round(((i + 1) / totalChunks) * 100) + "%";
+          }
+
+          await apiFetch(`/api/upload/finish/${encodeURIComponent(uploadId)}`, { method: "POST" });
+          showToast("Gönderildi: " + file.name);
+        }
+        setTimeout(() => $("uploadStatus").classList.add("hidden"), 1500);
+      }
+
+      function extractKeyFromInput(raw) {
+        const hashIdx = raw.indexOf("#key=");
+        if (hashIdx !== -1) {
+          return raw.slice(hashIdx + 5).split("&")[0];
+        }
+        return raw.trim();
+      }
+
+      async function boot() {
+        const savedAutoDl = localStorage.getItem(AUTO_DL_KEY);
+        if (savedAutoDl !== null) {
+          $("autoDownloadToggle").checked = savedAutoDl === "1";
+        }
+        $("autoDownloadToggle").addEventListener("change", (e) => {
+          localStorage.setItem(AUTO_DL_KEY, e.target.checked ? "1" : "0");
+        });
+
+        let keyB64 = null;
+        if (location.hash && location.hash.includes("key=")) {
+          keyB64 = extractKeyFromInput(location.hash);
+          localStorage.setItem(STORAGE_KEY, keyB64);
+          history.replaceState(null, "", "/");
+        } else {
+          keyB64 = localStorage.getItem(STORAGE_KEY);
+        }
+
+        if (!keyB64) {
+          setStatus("warn", "Eşleştirme bekleniyor");
+          $("setupCard").classList.remove("hidden");
+          return;
+        }
+
+        try {
+          await initCrypto(keyB64);
+          $("setupCard").classList.add("hidden");
+          $("mainUI").classList.remove("hidden");
+          await loadInitialState();
+          connectSSE();
+        } catch (e) {
+          setStatus("err", "Anahtar / Bağlantı hatası");
+          $("setupCard").classList.remove("hidden");
+          showToast(e.message || "Bağlantı başarısız");
+        }
+      }
+
+      $("saveManualKeyBtn").addEventListener("click", () => {
+        const val = $("manualLinkInput").value;
+        const k = extractKeyFromInput(val);
+        if (!k) return;
+        localStorage.setItem(STORAGE_KEY, k);
+        location.reload();
+      });
+
+      $("pickFilesBtn").addEventListener("click", () => $("fileInput").click());
+      $("fileInput").addEventListener("change", async (e) => {
+        try {
+          await uploadFiles(e.target.files);
+        } catch (err) {
+          showToast("Gönderim hatası: " + err.message);
+        } finally {
+          e.target.value = "";
+        }
+      });
+
+      $("copyIncomingBtn").addEventListener("click", async () => {
+        if (!latestClipStr) return;
+        try {
+          await navigator.clipboard.writeText(latestClipStr);
+          showToast("Panoya kopyalandı");
+        } catch {
+          showToast("Tarayıcı izni reddedildi, metni seçip kopyala");
+        }
+      });
+
+      $("sendClipBtn").addEventListener("click", async () => {
+        const val = $("sendClipInput").value;
+        if (!val.trim()) return;
+        try {
+          await sendClipboardText(val);
+          $("sendClipInput").value = "";
+        } catch (e) {
+          showToast("Gönderilemedi: " + e.message);
+        }
+      });
+
+      $("pasteAndSendBtn").addEventListener("click", async () => {
+        try {
+          const text = await navigator.clipboard.readText();
+          if (!text) {
+            showToast("Telefon panosu boş");
+            return;
+          }
+          await sendClipboardText(text);
+        } catch {
+          showToast("Pano okuma izni verilmedi, kutuya yapıştır");
+        }
+      });
+
+      $("resetKeyBtn").addEventListener("click", () => {
+        localStorage.removeItem(STORAGE_KEY);
+        location.reload();
+      });
+
+      boot();
+    })();
+  </script>
+</body>
+</html>
