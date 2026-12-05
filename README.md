@@ -119,4 +119,4 @@ APK proje kökünde oluşur ve Android 10 veya üzerini gerektirir. Android uygu
 
 ---
 
-Bu proje yapay zeka kodlama araçları (Gemini) yardımıyla geliştirildi; kodu inceleyip test ettim.
+
