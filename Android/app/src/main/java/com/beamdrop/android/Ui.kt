@@ -4,6 +4,7 @@ import android.graphics.BitmapFactory
 import android.net.Uri
 import android.util.LruCache
 import android.util.Size
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -47,46 +48,58 @@ import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-// ---------------- Theme ----------------
+// ---------------- Theme (Nordic Slate + Electric Cobalt + Teal) ----------------
 
 private val DarkColors = darkColorScheme(
-    primary = Color(0xFF3B82F6),
-    onPrimary = Color.White,
-    primaryContainer = Color(0xFF1C2F52),
-    onPrimaryContainer = Color(0xFFDCE7FF),
-    background = Color(0xFF0F1115),
-    onBackground = Color(0xFFE6E8EB),
-    surface = Color(0xFF0F1115),
-    onSurface = Color(0xFFE6E8EB),
-    surfaceContainerLowest = Color(0xFF0B0D10),
-    surfaceContainerLow = Color(0xFF14171C),
-    surfaceContainer = Color(0xFF171A20),
-    surfaceContainerHigh = Color(0xFF1F232A),
-    surfaceContainerHighest = Color(0xFF282C34),
-    onSurfaceVariant = Color(0xFF9AA1AC),
-    outline = Color(0xFF3A404B),
-    outlineVariant = Color(0xFF242830),
+    primary = Color(0xFF60A5FA),
+    onPrimary = Color(0xFF08142B),
+    primaryContainer = Color(0xFF172B4D),
+    onPrimaryContainer = Color(0xFFDBEAFE),
+    secondary = Color(0xFF2DD4BF),
+    onSecondary = Color(0xFF042F2E),
+    secondaryContainer = Color(0xFF113B38),
+    onSecondaryContainer = Color(0xFFCCFBF1),
+    background = Color(0xFF0B0E14),
+    onBackground = Color(0xFFF1F5F9),
+    surface = Color(0xFF0B0E14),
+    onSurface = Color(0xFFF1F5F9),
+    surfaceContainerLowest = Color(0xFF080A0F),
+    surfaceContainerLow = Color(0xFF111620),
+    surfaceContainer = Color(0xFF151B26),
+    surfaceContainerHigh = Color(0xFF1D2534),
+    surfaceContainerHighest = Color(0xFF273145),
+    onSurfaceVariant = Color(0xFF94A3B8),
+    outline = Color(0xFF334155),
+    outlineVariant = Color(0xFF232C3D),
     error = Color(0xFFF87171),
+    errorContainer = Color(0xFF3B151A),
+    onErrorContainer = Color(0xFFFECACA),
 )
 
 private val LightColors = lightColorScheme(
-    primary = Color(0xFF2563EB),
+    primary = Color(0xFF1D4ED8),
     onPrimary = Color.White,
-    primaryContainer = Color(0xFFDDE7FD),
-    onPrimaryContainer = Color(0xFF0B2A6B),
-    background = Color(0xFFF4F5F7),
-    onBackground = Color(0xFF111318),
-    surface = Color(0xFFF4F5F7),
-    onSurface = Color(0xFF111318),
+    primaryContainer = Color(0xFFDBEAFE),
+    onPrimaryContainer = Color(0xFF1E3A8A),
+    secondary = Color(0xFF0F766E),
+    onSecondary = Color.White,
+    secondaryContainer = Color(0xFFCCFBF1),
+    onSecondaryContainer = Color(0xFF134E4A),
+    background = Color(0xFFF6F7FA),
+    onBackground = Color(0xFF0F172A),
+    surface = Color(0xFFF6F7FA),
+    onSurface = Color(0xFF0F172A),
     surfaceContainerLowest = Color.White,
-    surfaceContainerLow = Color(0xFFFAFAFB),
+    surfaceContainerLow = Color(0xFFF0F3F8),
     surfaceContainer = Color.White,
-    surfaceContainerHigh = Color(0xFFEBEDF1),
-    surfaceContainerHighest = Color(0xFFE1E4EA),
-    onSurfaceVariant = Color(0xFF5F6672),
-    outline = Color(0xFFC5CAD3),
-    outlineVariant = Color(0xFFE3E6EB),
+    surfaceContainerHigh = Color(0xFFE8EDF5),
+    surfaceContainerHighest = Color(0xFFDCE3EE),
+    onSurfaceVariant = Color(0xFF475569),
+    outline = Color(0xFFCBD5E1),
+    outlineVariant = Color(0xFFE2E7F0),
     error = Color(0xFFDC2626),
+    errorContainer = Color(0xFFFEE2E2),
+    onErrorContainer = Color(0xFF7F1D1D),
 )
 
 @Composable
@@ -95,7 +108,7 @@ fun BeamTheme(content: @Composable () -> Unit) {
 }
 
 val successColor: Color @Composable get() = if (isSystemInDarkTheme()) Color(0xFF34D399) else Color(0xFF059669)
-val warningColor: Color @Composable get() = if (isSystemInDarkTheme()) Color(0xFFFBBF24) else Color(0xFFB45309)
+val warningColor: Color @Composable get() = if (isSystemInDarkTheme()) Color(0xFFFBBF24) else Color(0xFFD97706)
 
 // ---------------- Icons (Material paths, 24dp) ----------------
 
@@ -130,6 +143,14 @@ object BIcons {
     val Refresh = icon("refresh", "M17.65,6.35C16.2,4.9 14.21,4 12,4c-4.42,0 -7.99,3.58 -7.99,8s3.57,8 7.99,8c3.73,0 6.84,-2.55 7.73,-6h-2.08c-0.82,2.33 -3.04,4 -5.65,4 -3.31,0 -6,-2.69 -6,-6s2.69,-6 6,-6c1.66,0 3.14,0.69 4.22,1.78L13,11h7V4l-2.35,2.35z")
     val Lock = icon("lock", "M18,8h-1V6c0,-2.76 -2.24,-5 -5,-5S7,3.24 7,6v2H6c-1.1,0 -2,0.9 -2,2v10c0,1.1 0.9,2 2,2h12c1.1,0 2,-0.9 2,-2V10c0,-1.1 -0.9,-2 -2,-2zM12,17c-1.1,0 -2,-0.9 -2,-2s0.9,-2 2,-2 2,0.9 2,2 -0.9,2 -2,2zM15.1,8H8.9V6c0,-1.71 1.39,-3.1 3.1,-3.1 1.71,0 3.1,1.39 3.1,3.1v2z")
     val Qr = icon("qr", "M9.5,6.5v3h-3v-3H9.5M11,5H5v6h6V5L11,5zM9.5,14.5v3h-3v-3H9.5M11,13H5v6h6V13L11,13zM17.5,6.5v3h-3v-3H17.5M19,5h-6v6h6V5L19,5zM13,13h1.5v1.5H13V13zM14.5,14.5H16V16h-1.5V14.5zM16,13h1.5v1.5H16V13zM13,16h1.5v1.5H13V16zM14.5,17.5H16V19h-1.5V17.5zM16,16h1.5v1.5H16V16zM17.5,14.5H19V16h-1.5V14.5zM17.5,17.5H19V19h-1.5V17.5zM22,7h-2V4h-3V2h5V7zM22,22v-5h-2v3h-3v2H22zM2,22h5v-2H4v-3H2V22zM2,2v5h2V4h3V2H2z")
+    val Search = icon("search", "M15.5,14h-0.79l-0.28,-0.27C15.41,12.59 16,11.11 16,9.5 16,5.91 13.09,3 9.5,3S3,5.91 3,9.5 5.91,16 9.5,16c1.61,0 3.09,-0.59 4.23,-1.57l0.27,0.28v0.79l5,4.99L20.49,19l-4.99,-5zM9.5,14C7.01,14 5,11.99 5,9.5S7.01,5 9.5,5 14,7.01 14,9.5 11.99,14 9.5,14z")
+    val Zoom = icon("zoom", "M15.5,14h-0.79l-0.28,-0.27C15.41,12.59 16,11.11 16,9.5 16,5.91 13.09,3 9.5,3S3,5.91 3,9.5 5.91,16 9.5,16c1.61,0 3.09,-0.59 4.23,-1.57l0.27,0.28v0.79l5,4.99L20.49,19l-4.99,-5zM9.5,14C7.01,14 5,11.99 5,9.5S7.01,5 9.5,5 14,7.01 14,9.5 11.99,14 9.5,14zM12,10h-2v2H9v-2H7V9h2V7h1v2h2v1z")
+    val ArrowUp = icon("arrow_up", "M4,12l1.41,1.41L11,7.83V20h2V7.83l5.58,5.59L20,12l-8,-8 -8,8z")
+    val ArrowDown = icon("arrow_down", "M20,12l-1.41,-1.41L13,16.17V4h-2v12.17l-5.58,-5.59L4,12l8,8 8,-8z")
+    val Shield = icon("shield", "M12,1L3,5v6c0,5.55 3.84,10.74 9,12 5.16,-1.26 9,-6.45 9,-12V5l-9,-4zM10,17l-4,-4 1.41,-1.41L10,14.17l6.59,-6.59L18,9l-8,8z")
+    val ChevronDown = icon("chevron_down", "M7.41,8.59L12,13.17l4.59,-4.58L18,10l-6,6 -6,-6 1.41,-1.41z")
+    val ChevronUp = icon("chevron_up", "M7.41,15.41L12,10.83l4.59,4.58L18,14l-6,-6 -6,6z")
+    val SwapVert = icon("swap_vert", "M16,17.01V10h-2v7.01h-3L15,21l4,-3.99h-3zM9,3L5,6.99h3V14h2V6.99h3L9,3z")
 }
 
 // ---------------- File helpers & visuals ----------------
@@ -156,20 +177,20 @@ private fun extColor(ext: String): Color = when (ext) {
 
 /** Colored square with the file extension, like Files apps show. */
 @Composable
-fun FileTile(name: String, size: Dp = 44.dp) {
+fun FileTile(name: String, size: Dp = 48.dp) {
     val ext = fileExt(name)
     val c = extColor(ext)
     Box(
         Modifier
             .size(size)
-            .clip(RoundedCornerShape(size * 0.27f))
-            .background(c.copy(alpha = 0.16f)),
+            .clip(RoundedCornerShape(12.dp))
+            .background(c.copy(alpha = 0.14f)),
         contentAlignment = Alignment.Center,
     ) {
         if (ext.isEmpty() || ext.length > 4) {
-            Icon(BIcons.File, null, tint = c, modifier = Modifier.size(size * 0.5f))
+            Icon(BIcons.File, null, tint = c, modifier = Modifier.size(size * 0.48f))
         } else {
-            Text(ext.uppercase(), color = c, fontWeight = FontWeight.Bold, fontSize = (size.value * 0.26f).sp, letterSpacing = 0.sp)
+            Text(ext.uppercase(), color = c, fontWeight = FontWeight.Bold, fontSize = (size.value * 0.24f).sp, letterSpacing = 0.sp)
         }
     }
 }
@@ -222,7 +243,7 @@ fun DeviceBadge(state: ConnState?, size: Dp = 44.dp) {
         Box(
             Modifier
                 .size(size)
-                .clip(RoundedCornerShape(size * 0.32f))
+                .clip(RoundedCornerShape(size * 0.30f))
                 .background(MaterialTheme.colorScheme.surfaceContainerHigh),
             contentAlignment = Alignment.Center,
         ) {
@@ -249,7 +270,7 @@ fun stateColor(s: ConnState): Color = when (s) {
     is ConnState.Error -> MaterialTheme.colorScheme.error
 }
 
-/** Grouped list section in the style of One UI settings. */
+/** Grouped list section with crisp 1dp tonal border and 20dp corner radius. */
 @Composable
 fun SettingsGroup(label: String?, content: @Composable ColumnScope.() -> Unit) {
     Column(Modifier.fillMaxWidth()) {
@@ -258,12 +279,13 @@ fun SettingsGroup(label: String?, content: @Composable ColumnScope.() -> Unit) {
                 label,
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.padding(start = 20.dp, bottom = 8.dp, top = 4.dp),
+                modifier = Modifier.padding(start = 16.dp, bottom = 8.dp, top = 4.dp),
             )
         }
         Surface(
-            shape = RoundedCornerShape(22.dp),
+            shape = RoundedCornerShape(20.dp),
             color = MaterialTheme.colorScheme.surfaceContainer,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
             modifier = Modifier.fillMaxWidth(),
         ) {
             Column(content = content)
@@ -273,21 +295,34 @@ fun SettingsGroup(label: String?, content: @Composable ColumnScope.() -> Unit) {
 
 @Composable
 fun GroupDivider() {
-    HorizontalDivider(Modifier.padding(horizontal = 20.dp), color = MaterialTheme.colorScheme.outlineVariant)
+    HorizontalDivider(Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.outlineVariant)
 }
 
 @Composable
 fun PhoneToMacGlyph() {
     val c = MaterialTheme.colorScheme
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        Box(Modifier.size(64.dp).clip(RoundedCornerShape(20.dp)).background(c.surfaceContainerHigh), contentAlignment = Alignment.Center) {
-            Icon(BIcons.Phone, null, Modifier.size(30.dp), tint = c.onSurface)
+        Box(
+            Modifier
+                .size(60.dp)
+                .clip(RoundedCornerShape(18.dp))
+                .background(c.surfaceContainerHigh)
+                .border(1.dp, c.outlineVariant, RoundedCornerShape(18.dp)),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(BIcons.Phone, null, Modifier.size(28.dp), tint = c.onSurface)
         }
         repeat(3) { i ->
             Box(Modifier.size(6.dp).background(c.primary.copy(alpha = 0.35f + 0.25f * i), CircleShape))
         }
-        Box(Modifier.size(64.dp).clip(RoundedCornerShape(20.dp)).background(c.primary), contentAlignment = Alignment.Center) {
-            Icon(BIcons.Laptop, null, Modifier.size(32.dp), tint = c.onPrimary)
+        Box(
+            Modifier
+                .size(60.dp)
+                .clip(RoundedCornerShape(18.dp))
+                .background(c.primary),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(BIcons.Laptop, null, Modifier.size(30.dp), tint = c.onPrimary)
         }
     }
 }

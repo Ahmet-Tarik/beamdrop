@@ -55,19 +55,41 @@ final class CertificateManager {
         }
 
         let caExists = FileManager.default.fileExists(atPath: caCertURL.path) &&
-                       FileManager.default.fileExists(atPath: caKeyURL.path)
+                       FileManager.default.fileExists(atPath: caKeyURL.path) &&
+                       !isCertificateExpiringSoon(caCertURL, withinDays: 60)
+        var regeneratedCA = false
         if !caExists {
             try generateCA()
             try Self.currentCertVersion.write(to: versionURL, atomically: true, encoding: .utf8)
+            regeneratedCA = true
         }
 
-        let p12Exists = FileManager.default.fileExists(atPath: serverP12URL.path)
-        if !p12Exists || cachedIP != targetIP {
+        let p12Exists = FileManager.default.fileExists(atPath: serverP12URL.path) &&
+                        FileManager.default.fileExists(atPath: serverCertURL.path) &&
+                        !isCertificateExpiringSoon(serverCertURL, withinDays: 30)
+        if regeneratedCA || !p12Exists || cachedIP != targetIP {
             try generateServerCert(ip: targetIP)
             try targetIP.write(to: lastIPURL, atomically: true, encoding: .utf8)
         }
 
         return try loadSecIdentity()
+    }
+
+    /// Returns true if the PEM certificate is missing, unreadable, or expires within `withinDays`.
+    private func isCertificateExpiringSoon(_ certURL: URL, withinDays: Int) -> Bool {
+        guard FileManager.default.fileExists(atPath: certURL.path) else { return true }
+        let proc = Process()
+        proc.executableURL = URL(fileURLWithPath: "/usr/bin/openssl")
+        proc.arguments = ["x509", "-checkend", String(withinDays * 86400), "-noout", "-in", certURL.path]
+        proc.standardOutput = Pipe()
+        proc.standardError = Pipe()
+        do {
+            try proc.run()
+            proc.waitUntilExit()
+            return proc.terminationStatus != 0
+        } catch {
+            return true
+        }
     }
 
     private func generateCA() throws {
@@ -130,16 +152,29 @@ final class CertificateManager {
         guard status == errSecSuccess else {
             throw CertificateError.pkcs12ImportFailed(status)
         }
-        guard let itemArray = items as? [[String: Any]],
-              let first = itemArray.first,
-              let secIdentityRef = first[kSecImportItemIdentity as String] else {
+        guard let itemArray = items as? [[String: Any]] else {
             throw CertificateError.identityMissing
         }
-        let secIdentity = secIdentityRef as! SecIdentity
-        guard let identity = sec_identity_create(secIdentity) else {
-            throw CertificateError.identityMissing
+        for item in itemArray {
+            if let secIdentityRef = item[kSecImportItemIdentity as String] {
+                let secIdentity = secIdentityRef as! SecIdentity
+                if let identity = sec_identity_create(secIdentity) {
+                    return identity
+                }
+            }
         }
-        return identity
+        // Fallback: look up identity from imported cert chain if SecPKCS12Import returned cert-only dict
+        for item in itemArray {
+            if let chain = item[kSecImportItemCertChain as String] as? [SecCertificate], let leaf = chain.first {
+                var secIdentity: SecIdentity?
+                if SecIdentityCreateWithCertificate(nil, leaf, &secIdentity) == errSecSuccess,
+                   let secId = secIdentity,
+                   let identity = sec_identity_create(secId) {
+                    return identity
+                }
+            }
+        }
+        throw CertificateError.identityMissing
     }
 
     private func runOpenSSL(_ arguments: [String]) throws {

@@ -44,4 +44,9 @@ final class ThumbStore: ObservableObject {
             DispatchQueue.main.async { self?.images[url] = image }
         }
     }
+
+    func clear() {
+        requested.removeAll()
+        images.removeAll()
+    }
 }

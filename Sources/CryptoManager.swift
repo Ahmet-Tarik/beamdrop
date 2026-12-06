@@ -9,48 +9,59 @@ enum BeamCryptoError: Error {
 
 final class CryptoManager {
     private let keyURL: URL
-    private(set) var masterKey: SymmetricKey
+    private let lock = NSLock()
+    private var masterKey: SymmetricKey
+    private var cachedAuthToken: String
+    private var cachedFingerprint: String
+    private var cachedKeyBase64URL: String
 
     static let chunkSize: Int = 4 * 1024 * 1024 // 4 MB chunks
 
     init(supportDirectory: URL) {
         self.keyURL = supportDirectory.appendingPathComponent("master.key")
+        let key: SymmetricKey
         if let existing = Self.loadKey(from: keyURL) {
-            self.masterKey = existing
+            key = existing
         } else {
             let newKey = SymmetricKey(size: .bits256)
-            self.masterKey = newKey
             Self.saveKey(newKey, to: keyURL)
+            key = newKey
         }
+        self.masterKey = key
+        let derived = Self.deriveMetadata(for: key)
+        self.cachedAuthToken = derived.authToken
+        self.cachedFingerprint = derived.fingerprint
+        self.cachedKeyBase64URL = derived.keyBase64URL
     }
 
     func rotateKey() {
         let newKey = SymmetricKey(size: .bits256)
+        let derived = Self.deriveMetadata(for: newKey)
+        lock.lock()
         self.masterKey = newKey
+        self.cachedAuthToken = derived.authToken
+        self.cachedFingerprint = derived.fingerprint
+        self.cachedKeyBase64URL = derived.keyBase64URL
+        lock.unlock()
         Self.saveKey(newKey, to: keyURL)
     }
 
     var keyBase64URL: String {
-        masterKey.withUnsafeBytes { bytes in
-            Data(bytes).base64URLEncodedString()
-        }
+        lock.lock()
+        defer { lock.unlock() }
+        return cachedKeyBase64URL
     }
 
     var fingerprint: String {
-        let digest = masterKey.withUnsafeBytes { bytes in
-            SHA256.hash(data: Data(bytes))
-        }
-        let hex = digest.prefix(4).map { String(format: "%02X", $0) }.joined()
-        let idx = hex.index(hex.startIndex, offsetBy: 4)
-        return "\(hex[..<idx])-\(hex[idx...])"
+        lock.lock()
+        defer { lock.unlock() }
+        return cachedFingerprint
     }
 
     var authToken: String {
-        let tag = HMAC<SHA256>.authenticationCode(
-            for: Data("beamdrop-auth-v1".utf8),
-            using: masterKey
-        )
-        return Data(tag).base64URLEncodedString()
+        lock.lock()
+        defer { lock.unlock() }
+        return cachedAuthToken
     }
 
     func verifyAuthToken(_ candidate: String?) -> Bool {
@@ -66,7 +77,18 @@ final class CryptoManager {
     }
 
     func encrypt(_ plaintext: Data) throws -> Data {
-        let sealed = try AES.GCM.seal(plaintext, using: masterKey)
+        let key = currentKey()
+        let sealed = try AES.GCM.seal(plaintext, using: key)
+        guard let combined = sealed.combined else {
+            throw BeamCryptoError.invalidCiphertext
+        }
+        return combined
+    }
+
+    /// Deterministic-nonce overload used by known-answer tests.
+    func encrypt(_ plaintext: Data, nonce: AES.GCM.Nonce) throws -> Data {
+        let key = currentKey()
+        let sealed = try AES.GCM.seal(plaintext, using: key, nonce: nonce)
         guard let combined = sealed.combined else {
             throw BeamCryptoError.invalidCiphertext
         }
@@ -79,8 +101,9 @@ final class CryptoManager {
     }
 
     func decrypt(_ combinedData: Data) throws -> Data {
+        let key = currentKey()
         let box = try AES.GCM.SealedBox(combined: combinedData)
-        return try AES.GCM.open(box, using: masterKey)
+        return try AES.GCM.open(box, using: key)
     }
 
     func decryptString(base64: String) throws -> String {
@@ -92,6 +115,31 @@ final class CryptoManager {
             throw BeamCryptoError.encodingError
         }
         return str
+    }
+
+    private func currentKey() -> SymmetricKey {
+        lock.lock()
+        defer { lock.unlock() }
+        return masterKey
+    }
+
+    private static func deriveMetadata(for key: SymmetricKey) -> (authToken: String, fingerprint: String, keyBase64URL: String) {
+        let keyB64 = key.withUnsafeBytes { bytes in
+            Data(bytes).base64URLEncodedString()
+        }
+        let digest = key.withUnsafeBytes { bytes in
+            SHA256.hash(data: Data(bytes))
+        }
+        let hex = digest.prefix(4).map { String(format: "%02X", $0) }.joined()
+        let idx = hex.index(hex.startIndex, offsetBy: 4)
+        let fp = "\(hex[..<idx])-\(hex[idx...])"
+
+        let tag = HMAC<SHA256>.authenticationCode(
+            for: Data("beamdrop-auth-v1".utf8),
+            using: key
+        )
+        let token = Data(tag).base64URLEncodedString()
+        return (token, fp, keyB64)
     }
 
     private static func loadKey(from url: URL) -> SymmetricKey? {

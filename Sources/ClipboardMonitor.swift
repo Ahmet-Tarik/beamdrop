@@ -1,11 +1,12 @@
 import AppKit
+import CryptoKit
 import Foundation
 
 final class ClipboardMonitor {
     private var timer: Timer?
     private var lastChangeCount: Int
     private var lastText: String?
-    private var ignoreNextChangeCount: Int?
+    private var lastImageDigest: Data?
 
     private static let sensitiveTypes: [NSPasteboard.PasteboardType] = [
         NSPasteboard.PasteboardType("org.nspasteboard.ConcealedType"),
@@ -41,8 +42,24 @@ final class ClipboardMonitor {
         pb.clearContents()
         pb.setString(text, forType: .string)
         lastChangeCount = pb.changeCount
-        ignoreNextChangeCount = pb.changeCount
         lastText = text
+        lastImageDigest = nil
+    }
+
+    @discardableResult
+    func writeImageToMacClipboard(at url: URL) -> Bool {
+        guard let image = NSImage(contentsOf: url) else { return false }
+        let pb = NSPasteboard.general
+        pb.clearContents()
+        let ok = pb.writeObjects([image])
+        if ok {
+            lastChangeCount = pb.changeCount
+            lastText = nil
+            if let png = Self.imagePNG(from: pb) {
+                lastImageDigest = Data(SHA256.hash(data: png))
+            }
+        }
+        return ok
     }
 
     func currentText() -> String? {
@@ -65,7 +82,8 @@ final class ClipboardMonitor {
             return .files(urls)
         }
         let text = pb.string(forType: .string) ?? ""
-        if text.isEmpty, let png = Self.imagePNG(from: pb) {
+        if (text.isEmpty || Self.looksLikeBrowserImageText(text, pasteboard: pb)),
+           let png = Self.imagePNG(from: pb) {
             return .image(png)
         }
         if !text.isEmpty { return .text(text) }
@@ -75,8 +93,43 @@ final class ClipboardMonitor {
 
     static func imagePNG(from pb: NSPasteboard) -> Data? {
         if let png = pb.data(forType: .png) { return png }
-        guard let tiff = pb.data(forType: .tiff), let rep = NSBitmapImageRep(data: tiff) else { return nil }
-        return rep.representation(using: .png, properties: [:])
+        if let tiff = pb.data(forType: .tiff),
+           let rep = NSBitmapImageRep(data: tiff) {
+            return rep.representation(using: .png, properties: [:])
+        }
+        let imageTypes: [NSPasteboard.PasteboardType] = [
+            NSPasteboard.PasteboardType("public.jpeg"),
+            NSPasteboard.PasteboardType("public.heic"),
+            NSPasteboard.PasteboardType("org.webmproject.webp")
+        ]
+        if let types = pb.types, types.contains(where: { imageTypes.contains($0) }),
+           let img = NSImage(pasteboard: pb),
+           let tiff = img.tiffRepresentation,
+           let rep = NSBitmapImageRep(data: tiff) {
+            return rep.representation(using: .png, properties: [:])
+        }
+        return nil
+    }
+
+    /// Browsers copying an image often place both image data AND the image URL or filename as `.string`.
+    private static func looksLikeBrowserImageText(_ text: String, pasteboard pb: NSPasteboard) -> Bool {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        if trimmed.isEmpty { return true }
+        let types = pb.types ?? []
+        if types.contains(NSPasteboard.PasteboardType("public.url")) ||
+           types.contains(NSPasteboard.PasteboardType("WebURLsWithTitlesPboardType")) {
+            return true
+        }
+        if !trimmed.contains("\n") && !trimmed.contains(" ") {
+            let lower = trimmed.lowercased()
+            if lower.hasPrefix("http://") || lower.hasPrefix("https://") ||
+               lower.hasSuffix(".png") || lower.hasSuffix(".jpg") ||
+               lower.hasSuffix(".jpeg") || lower.hasSuffix(".webp") ||
+               lower.hasSuffix(".gif") {
+                return true
+            }
+        }
+        return false
     }
 
     private func containsSensitiveData(_ pb: NSPasteboard) -> Bool {
@@ -95,17 +148,19 @@ final class ClipboardMonitor {
         guard currentCount != lastChangeCount else { return }
         lastChangeCount = currentCount
 
-        if let ignored = ignoreNextChangeCount, ignored == currentCount {
-            ignoreNextChangeCount = nil
-            return
-        }
-
         guard !containsSensitiveData(pb) else { return }
 
-        // Copied files in Finder are left alone (sent only via ⌘V in BeamDrop), but a pure image goes out.
+        // Copied files in Finder are left alone (sent only via ⌘V in BeamDrop), but copied images go out.
         let hasFiles = (pb.types ?? []).contains(.fileURL)
         let plainText = pb.string(forType: .string) ?? ""
-        if !hasFiles, plainText.isEmpty, let png = Self.imagePNG(from: pb) {
+        if !hasFiles,
+           (plainText.isEmpty || Self.looksLikeBrowserImageText(plainText, pasteboard: pb)),
+           let png = Self.imagePNG(from: pb) {
+            // Cap automatic clipboard image sync at 25 MB
+            guard png.count <= 25 * 1024 * 1024 else { return }
+            let digest = Data(SHA256.hash(data: png))
+            if digest == lastImageDigest { return }
+            lastImageDigest = digest
             onNewClipboardImage?(png)
             return
         }
@@ -116,6 +171,7 @@ final class ClipboardMonitor {
         if text.utf8.count > 2 * 1024 * 1024 { return }
 
         lastText = text
+        lastImageDigest = nil
         onNewClipboardText?(text)
     }
 }

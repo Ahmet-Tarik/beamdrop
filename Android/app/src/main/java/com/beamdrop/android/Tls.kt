@@ -1,15 +1,29 @@
 package com.beamdrop.android
 
+import okhttp3.ConnectionPool
+import okhttp3.Dispatcher
 import okhttp3.OkHttpClient
 import okhttp3.Protocol
 import java.security.KeyStore
 import java.security.cert.CertificateFactory
 import java.security.cert.X509Certificate
+import java.util.concurrent.TimeUnit
 import javax.net.ssl.SSLContext
 import javax.net.ssl.TrustManagerFactory
 import javax.net.ssl.X509TrustManager
 
 object Tls {
+    private fun tunedClient() = OkHttpClient.Builder()
+        .dispatcher(Dispatcher().apply {
+            maxRequests = 32
+            maxRequestsPerHost = 12
+        })
+        .connectionPool(ConnectionPool(12, 5, TimeUnit.MINUTES))
+        .followRedirects(false)
+        .followSslRedirects(false)
+
+    fun remoteClient(): OkHttpClient.Builder = tunedClient()
+
     fun pemToDer(pem: ByteArray): ByteArray {
         val text = String(pem, Charsets.US_ASCII)
         if (!text.contains("-----BEGIN")) return pem
@@ -35,7 +49,7 @@ object Tls {
         val tmf = TrustManagerFactory.getInstance(TrustManagerFactory.getDefaultAlgorithm()).apply { init(ks) }
         val tm = tmf.trustManagers.filterIsInstance<X509TrustManager>().first()
         val ssl = SSLContext.getInstance("TLS").apply { init(null, arrayOf(tm), null) }
-        return OkHttpClient.Builder()
+        return tunedClient()
             .sslSocketFactory(ssl.socketFactory, tm)
             .hostnameVerifier { _, _ -> true }
             .protocols(listOf(Protocol.HTTP_1_1))

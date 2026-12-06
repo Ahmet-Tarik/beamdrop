@@ -2,18 +2,23 @@
 <html lang="tr">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#0b0f19" />
   <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <title>BeamDrop — Şifreli Aktarım</title>
   <link rel="manifest" href="/manifest.json" />
   <link rel="icon" type="image/png" href="/icon.png" />
   <style>
     :root {
       --bg: #0b0f19;
+      --bg-glow: rgba(59, 130, 246, 0.14);
       --card: #131a2a;
       --card-2: #1a2338;
+      --card-3: #202b44;
       --border: rgba(255, 255, 255, 0.09);
+      --border-strong: rgba(255, 255, 255, 0.16);
       --text: #f1f5f9;
       --muted: #94a3b8;
       --accent: #3b82f6;
@@ -23,177 +28,623 @@
       --red: #ef4444;
     }
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body { margin: 0; padding: 0; }
     body {
-      margin: 0;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background: var(--bg);
+      background:
+        radial-gradient(640px 300px at 50% -80px, var(--bg-glow), transparent 70%),
+        var(--bg);
       color: var(--text);
       min-height: 100vh;
-      padding: 16px 14px 40px;
+      padding: 16px 14px calc(36px + env(safe-area-inset-bottom));
+      line-height: 1.4;
     }
-    .wrap { max-width: 540px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
-    .header {
-      display: flex; align-items: center; justify-content: space-between;
-      padding: 12px 14px; background: var(--card); border: 1px solid var(--border); border-radius: 16px;
+    .wrap {
+      max-width: 600px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
     }
-    .brand { display: flex; align-items: center; gap: 10px; }
-    .logo {
-      width: 38px; height: 38px; border-radius: 11px;
-      background: linear-gradient(135deg, var(--accent), var(--accent-2));
-      display: flex; align-items: center; justify-content: center; font-size: 18px;
-    }
-    .brand-title { font-weight: 700; font-size: 16px; display: flex; align-items: center; gap: 6px; }
-    .badge {
-      font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 6px;
-      background: rgba(34, 197, 94, 0.16); color: var(--green); font-family: monospace;
-    }
-    .sub { font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 6px; margin-top: 2px; }
-    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--amber); display: inline-block; }
-    .dot.ok { background: var(--green); box-shadow: 0 0 8px var(--green); }
-    .dot.err { background: var(--red); }
 
-    .card {
-      background: var(--card); border: 1px solid var(--border); border-radius: 16px;
-      padding: 14px; display: flex; flex-direction: column; gap: 10px;
+    /* Header */
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 14px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
     }
-    .card-head { display: flex; align-items: center; justify-content: space-between; font-size: 13px; font-weight: 700; }
+    .brand { display: flex; align-items: center; gap: 11px; min-width: 0; }
+    .logo {
+      width: 40px;
+      height: 40px;
+      flex: 0 0 auto;
+      border-radius: 12px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      box-shadow: 0 4px 14px rgba(59, 130, 246, 0.35);
+    }
+    .brand-title {
+      font-weight: 700;
+      font-size: 16px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .badge {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 99px;
+      background: rgba(34, 197, 94, 0.15);
+      color: var(--green);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      letter-spacing: 0.2px;
+    }
+    .badge-blue {
+      background: rgba(59, 130, 246, 0.16);
+      color: #93c5fd;
+    }
+    .badge-amber {
+      background: rgba(245, 158, 11, 0.16);
+      color: #fcd34d;
+    }
+    .sub {
+      font-size: 12px;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--amber);
+      display: inline-block;
+      flex: 0 0 auto;
+    }
+    .dot.ok { background: var(--green); box-shadow: 0 0 8px var(--green); }
+    .dot.err { background: var(--red); box-shadow: 0 0 8px rgba(239, 68, 68, 0.6); }
+
+    .header-right {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 4px;
+      flex: 0 0 auto;
+    }
+    .fp-pill {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11px;
+      color: var(--muted);
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      padding: 3px 8px;
+      border-radius: 8px;
+    }
+    .device-pill {
+      font-size: 11px;
+      color: #cbd5e1;
+      background: transparent;
+      border: 1px solid transparent;
+      border-radius: 6px;
+      padding: 1px 5px;
+      cursor: pointer;
+    }
+    .device-pill:hover {
+      background: var(--card-2);
+      border-color: var(--border);
+    }
+
+    /* Cards & Controls */
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 15px;
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+    }
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 13.5px;
+      font-weight: 700;
+    }
+    .card-title { display: inline-flex; align-items: center; gap: 7px; }
     .muted { color: var(--muted); font-size: 12px; }
 
     .btn {
-      border: none; border-radius: 12px; padding: 12px 14px; font-size: 14px; font-weight: 600;
-      cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-      transition: transform 0.08s ease, opacity 0.15s ease;
+      border: none;
+      border-radius: 12px;
+      padding: 11px 14px;
+      min-height: 44px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      transition: transform 0.08s ease, opacity 0.15s ease, background 0.15s ease;
+      font-family: inherit;
     }
-    .btn:active { transform: scale(0.98); }
-    .btn-primary { background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: #fff; width: 100%; }
-    .btn-secondary { background: var(--card-2); color: var(--text); border: 1px solid var(--border); }
-    .btn-sm { padding: 8px 11px; font-size: 12px; border-radius: 9px; }
+    .btn:active:not(:disabled) { transform: scale(0.98); }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #fff;
+      width: 100%;
+    }
+    .btn-secondary {
+      background: var(--card-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .btn-secondary:hover:not(:disabled) { background: var(--card-3); }
+    .btn-danger {
+      background: rgba(239, 68, 68, 0.14);
+      color: #fca5a5;
+      border: 1px solid rgba(239, 68, 68, 0.28);
+    }
+    .btn-danger:hover:not(:disabled) { background: rgba(239, 68, 68, 0.24); }
+    .btn-sm { padding: 8px 12px; min-height: 36px; font-size: 12.5px; border-radius: 10px; width: auto; }
+    .btn-xs { padding: 6px 10px; min-height: 32px; font-size: 11.5px; border-radius: 8px; width: auto; }
 
     textarea, input[type="text"] {
-      width: 100%; background: var(--card-2); color: var(--text);
-      border: 1px solid var(--border); border-radius: 12px; padding: 11px 12px;
-      font-size: 14px; font-family: inherit; resize: vertical; outline: none;
+      width: 100%;
+      background: var(--card-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 11px 12px;
+      font-size: 15px;
+      font-family: inherit;
+      resize: vertical;
+      outline: none;
+      transition: border-color 0.15s ease;
     }
     textarea:focus, input[type="text"]:focus { border-color: var(--accent); }
 
-    .row { display: flex; gap: 8px; }
-    .row > * { flex: 1; }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; }
+    .row > .grow { flex: 1 1 140px; }
 
-    .clip-box {
-      background: var(--card-2); border: 1px solid var(--border); border-radius: 12px;
-      padding: 10px 12px; font-size: 13px; line-height: 1.45; white-space: pre-wrap;
-      word-break: break-word; max-height: 140px; overflow-y: auto;
+    /* Dropzone */
+    .dropzone {
+      border: 1.5px dashed rgba(99, 102, 241, 0.45);
+      background: rgba(26, 35, 56, 0.55);
+      border-radius: 14px;
+      padding: 18px 14px;
+      text-align: center;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      transition: border-color 0.15s ease, background 0.15s ease, transform 0.1s ease;
+    }
+    .dropzone:hover { border-color: var(--accent); background: rgba(59, 130, 246, 0.08); }
+    .dropzone.dragover {
+      border-color: var(--green);
+      background: rgba(34, 197, 94, 0.12);
+      transform: scale(1.01);
+    }
+    .dropzone-title { font-size: 14px; font-weight: 600; color: var(--text); }
+    .dropzone-sub { font-size: 12px; color: var(--muted); }
+
+    .global-drop {
+      position: fixed;
+      inset: 0;
+      background: rgba(11, 15, 25, 0.84);
+      backdrop-filter: blur(6px);
+      z-index: 90;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      pointer-events: none;
+    }
+    .global-drop-box {
+      border: 2px dashed var(--accent);
+      background: rgba(19, 26, 42, 0.95);
+      border-radius: 22px;
+      padding: 36px 28px;
+      text-align: center;
+      max-width: 360px;
+      width: 100%;
     }
 
+    /* Queue / File items */
+    .stack { display: flex; flex-direction: column; gap: 9px; }
     .file-item {
-      background: var(--card-2); border: 1px solid var(--border); border-radius: 12px;
-      padding: 11px 12px; display: flex; flex-direction: column; gap: 8px;
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 11px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
     }
-    .file-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-    .file-name { font-size: 13px; font-weight: 600; word-break: break-all; }
-    .file-meta { font-size: 11px; color: var(--muted); }
+    .file-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .file-lead {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+      flex: 1;
+    }
+    .thumb-slot {
+      width: 46px;
+      height: 46px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border);
+      flex: 0 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      color: var(--muted);
+      font-size: 18px;
+    }
+    .thumb-slot img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      cursor: pointer;
+    }
+    .file-info { min-width: 0; flex: 1; }
+    .file-name {
+      font-size: 13.5px;
+      font-weight: 600;
+      word-break: break-word;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .file-meta { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+    .file-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      flex: 0 0 auto;
+    }
     .progress-bar {
-      width: 100%; height: 6px; background: rgba(255,255,255,0.08); border-radius: 99px; overflow: hidden;
+      width: 100%;
+      height: 6px;
+      background: rgba(255, 255, 255, 0.08);
+      border-radius: 99px;
+      overflow: hidden;
     }
     .progress-fill {
-      height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent), var(--green));
-      transition: width 0.15s ease;
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--accent), var(--green));
+      transition: width 0.14s ease;
     }
+    .progress-fill.err { background: var(--red); }
     .preview-img {
-      max-width: 100%; max-height: 220px; border-radius: 10px; object-fit: contain; background: #000;
+      max-width: 100%;
+      max-height: 220px;
+      border-radius: 10px;
+      object-fit: contain;
+      background: #050811;
+      cursor: pointer;
+      border: 1px solid var(--border);
     }
+
+    /* Clipboard */
+    .clip-box {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 13px;
+      line-height: 1.48;
+      white-space: pre-wrap;
+      word-break: break-word;
+      max-height: 150px;
+      overflow-y: auto;
+    }
+    .clip-history-list {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      max-height: 240px;
+      overflow-y: auto;
+    }
+    .clip-hist-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 8px 10px;
+    }
+    .clip-hist-text {
+      font-size: 12.5px;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      min-width: 0;
+      flex: 1;
+    }
+    .clip-hist-time {
+      font-size: 11px;
+      color: var(--muted);
+      flex: 0 0 auto;
+    }
+
+    .alert-banner, .err-box {
+      background: rgba(239, 68, 68, 0.12);
+      border: 1px solid rgba(239, 68, 68, 0.30);
+      color: #fecaca;
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 12.5px;
+      line-height: 1.45;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .tech-details {
+      font-size: 11px;
+      color: #fca5a5;
+    }
+    .tech-details summary {
+      cursor: pointer;
+      user-select: none;
+      opacity: 0.85;
+    }
+    .tech-pre {
+      margin-top: 4px;
+      padding: 6px 8px;
+      border-radius: 8px;
+      background: rgba(0, 0, 0, 0.28);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      word-break: break-word;
+    }
+
+    /* Lightbox */
+    .modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(5, 8, 17, 0.9);
+      backdrop-filter: blur(6px);
+      z-index: 95;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      gap: 12px;
+    }
+    .modal img {
+      max-width: 100%;
+      max-height: 80vh;
+      border-radius: 12px;
+      object-fit: contain;
+    }
+
     .toast {
-      position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%);
-      background: #1e293b; color: #fff; border: 1px solid rgba(255,255,255,0.16);
-      padding: 10px 16px; border-radius: 99px; font-size: 13px; font-weight: 600;
-      box-shadow: 0 8px 24px rgba(0,0,0,0.45); opacity: 0; pointer-events: none;
-      transition: opacity 0.2s ease; z-index: 99;
+      position: fixed;
+      bottom: calc(18px + env(safe-area-inset-bottom));
+      left: 50%;
+      transform: translateX(-50%);
+      background: #1e293b;
+      color: #fff;
+      border: 1px solid var(--border-strong);
+      padding: 10px 16px;
+      border-radius: 99px;
+      font-size: 13px;
+      font-weight: 600;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+      z-index: 100;
+      max-width: calc(100vw - 28px);
+      text-align: center;
     }
     .toast.show { opacity: 1; }
     .hidden { display: none !important; }
-    .switch-row { display: flex; align-items: center; justify-content: space-between; font-size: 12px; color: var(--muted); }
+    .switch-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: var(--muted);
+      cursor: pointer;
+      user-select: none;
+    }
+    .link-btn {
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 11.5px;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .link-btn:hover { color: var(--text); }
   </style>
 </head>
 <body>
   <div class="wrap">
+    <!-- Header -->
     <div class="header">
       <div class="brand">
-        <div class="logo">🔒</div>
-        <div>
-          <div class="brand-title">BeamDrop <span class="badge">AES-256-GCM</span></div>
+        <div class="logo" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+            <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+          </svg>
+        </div>
+        <div style="min-width:0;">
+          <div class="brand-title">
+            <span>BeamDrop</span>
+            <span class="badge">AES-256-GCM</span>
+          </div>
           <div class="sub">
             <span id="statusDot" class="dot"></span>
             <span id="statusText">Bağlanıyor...</span>
           </div>
         </div>
       </div>
-      <div class="muted" id="fpBadge" style="font-family: monospace; font-size: 11px;">----</div>
+      <div class="header-right">
+        <div class="fp-pill" id="fpBadge">----</div>
+        <button id="deviceNameBtn" class="device-pill" title="Cihaz adını değiştir">📱 Tarayıcı</button>
+      </div>
     </div>
 
+    <!-- Setup / Pairing -->
     <div id="setupCard" class="card hidden">
-      <div class="card-head">🔑 Eşleştirme Anahtarı Gerekli</div>
+      <div class="card-head">
+        <span class="card-title">🔑 Eşleştirme Anahtarı Gerekli</span>
+      </div>
+      <div id="setupAlert" class="alert-banner hidden"></div>
       <div class="muted">
         Mac'indeki BeamDrop menüsünden QR kodu okut veya kopyaladığın bağlantı linkini aşağıya yapıştır.
       </div>
-      <input id="manualLinkInput" type="text" placeholder="https://192.168.x.x:8443/#key=..." />
-      <button id="saveManualKeyBtn" class="btn btn-primary">Bağlan</button>
+      <input id="manualLinkInput" type="text" placeholder="https://192.168.x.x:8443/#key=..." autocomplete="off" />
+      <div class="row">
+        <button id="saveManualKeyBtn" class="btn btn-primary grow">Bağlan</button>
+      </div>
+      <div class="muted" style="font-size:11px;">
+        İlk bağlantıda sertifika uyarısı görürsen <a href="/api/ca.crt" style="color:#93c5fd;">Yerel CA Sertifikasını</a> indirebilirsin.
+      </div>
     </div>
 
+    <!-- Main UI -->
     <div id="mainUI" class="hidden" style="display: flex; flex-direction: column; gap: 14px;">
       <!-- Send Files -->
       <div class="card">
         <div class="card-head">
-          <span>📤 Samsung → Mac Dosya Gönder</span>
-          <span class="muted">Şifreli</span>
+          <span class="card-title">📤 Mac'e Dosya Gönder</span>
+          <span class="muted">3× paralel şifreli</span>
         </div>
+
         <input id="fileInput" type="file" multiple class="hidden" />
-        <button id="pickFilesBtn" class="btn btn-primary">📁 Dosya / Fotoğraf Seç ve Gönder</button>
-        <div id="uploadStatus" class="hidden">
-          <div class="muted" id="uploadLabel" style="margin-bottom: 6px;">Yükleniyor...</div>
-          <div class="progress-bar"><div id="uploadProgress" class="progress-fill"></div></div>
+        <div id="dropZone" class="dropzone" tabindex="0" role="button" aria-label="Dosya sürükle bırak veya seç">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#93c5fd" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="17 8 12 3 7 8"></polyline>
+            <line x1="12" y1="3" x2="12" y2="15"></line>
+          </svg>
+          <div class="dropzone-title">Dosyaları Buraya Sürükle &amp; Bırak</div>
+          <div class="dropzone-sub">Çoklu dosya, fotoğraf, video veya Ctrl+V ile yapıştırılmış görsel</div>
         </div>
+        <button id="pickFilesBtn" class="btn btn-primary">📁 Dosya / Fotoğraf Seç ve Gönder</button>
+
+        <div id="uploadQueue" class="stack hidden"></div>
       </div>
 
       <!-- Clipboard Sync -->
       <div class="card">
         <div class="card-head">
-          <span>📋 Şifreli Ortak Pano</span>
-          <span class="muted">Mac ↔ Samsung</span>
+          <span class="card-title">📋 Şifreli Ortak Pano</span>
+          <span class="muted">Mac ↔ Tarayıcı</span>
         </div>
 
         <div id="incomingClipWrap" class="hidden" style="display:flex; flex-direction:column; gap:8px;">
-          <div class="muted">Mac'te kopyalanan son yazı:</div>
+          <div class="card-head" style="font-size:12px; font-weight:600;">
+            <span class="muted">Mac'ten gelen son pano</span>
+            <span id="incomingClipMeta" class="muted"></span>
+          </div>
           <div id="incomingClipText" class="clip-box"></div>
-          <button id="copyIncomingBtn" class="btn btn-secondary btn-sm">📋 Samsung Panosuna Kopyala</button>
+          <div class="row">
+            <button id="copyIncomingBtn" class="btn btn-secondary btn-sm grow">📋 Panoya Kopyala</button>
+            <a id="openIncomingLinkBtn" class="btn btn-secondary btn-sm hidden" target="_blank" rel="noopener noreferrer" style="text-decoration:none;">🔗 Linki Aç</a>
+          </div>
         </div>
 
-        <textarea id="sendClipInput" rows="2" placeholder="Mac'e göndermek istediğin yazıyı yaz veya yapıştır..."></textarea>
+        <textarea id="sendClipInput" rows="2" placeholder="Mac'e göndermek istediğin yazıyı yaz veya resim/yazı yapıştır (Ctrl+V)..."></textarea>
         <div class="row">
-          <button id="pasteAndSendBtn" class="btn btn-secondary btn-sm">📥 Yapıştır & Gönder</button>
-          <button id="sendClipBtn" class="btn btn-primary btn-sm">Mac'e Gönder</button>
+          <button id="pasteAndSendBtn" class="btn btn-secondary btn-sm grow">📥 Panodan Yapıştır &amp; Gönder</button>
+          <button id="sendClipBtn" class="btn btn-primary btn-sm grow">Mac'e Gönder</button>
+        </div>
+
+        <div id="clipHistoryWrap" class="hidden" style="display:flex; flex-direction:column; gap:8px; margin-top:2px;">
+          <div class="card-head" style="font-size:12px;">
+            <span class="muted" id="clipHistoryTitle">Pano Geçmişi</span>
+            <button id="toggleClipHistoryBtn" class="btn btn-secondary btn-xs">Göster</button>
+          </div>
+          <div id="clipHistoryList" class="clip-history-list hidden"></div>
         </div>
       </div>
 
       <!-- Incoming Files from Mac -->
       <div class="card">
         <div class="card-head">
-          <span>📥 Mac'ten Gelen Dosyalar</span>
-          <label class="switch-row" style="gap:6px; cursor:pointer;">
+          <span class="card-title">
+            <span>📥 Mac'ten Gelen Dosyalar</span>
+            <span id="offersCountBadge" class="badge badge-blue hidden">0</span>
+          </span>
+          <label class="switch-row" title="50 MB altındaki yeni dosyaları otomatik indirir">
             <input id="autoDownloadToggle" type="checkbox" checked />
-            <span>Otomatik İndir</span>
+            <span>Oto İndir (≤50 MB)</span>
           </label>
         </div>
-        <div id="incomingFilesList" style="display:flex; flex-direction:column; gap:10px;">
+        <div class="muted" style="margin-top:-4px;">Tarayıcının İndirilenler klasörüne kaydedilir</div>
+        <div id="incomingFilesList" class="stack">
           <div class="muted" id="emptyFilesMsg">Henüz dosya gelmedi. Mac'te menü ikonuna dosya sürükleyip bırakabilirsin.</div>
         </div>
       </div>
 
-      <div class="card" style="padding:10px 14px;">
-        <div class="row" style="align-items:center;">
-          <a href="/api/ca.crt" class="muted" style="text-decoration:none; font-size:11px;">🛡️ Yerel Sertifikayı İndir (Opsiyonel)</a>
-          <button id="resetKeyBtn" class="btn btn-secondary btn-sm" style="flex:0 0 auto; font-size:11px; padding:6px 10px;">Anahtarı Sıfırla</button>
+      <!-- Footer Tools -->
+      <div class="card" style="padding:11px 14px;">
+        <div class="row" style="align-items:center; justify-content:space-between;">
+          <a href="/api/ca.crt" class="link-btn">🛡️ Yerel CA Sertifikası</a>
+          <div style="display:flex; gap:8px; align-items:center;">
+            <button id="syncNowBtn" class="btn btn-secondary btn-xs">↻ Yenile</button>
+            <button id="resetKeyBtn" class="btn btn-danger btn-xs">Anahtarı Sıfırla</button>
+          </div>
         </div>
       </div>
+    </div>
+  </div>
+
+  <!-- Full-window drop overlay -->
+  <div id="globalDropOverlay" class="global-drop hidden">
+    <div class="global-drop-box">
+      <div style="font-size:32px; margin-bottom:8px;">📤</div>
+      <div style="font-size:16px; font-weight:700;">Mac'e Göndermek İçin Bırak</div>
+      <div class="muted" style="margin-top:4px;">Dosyalar tarayıcıda AES-256-GCM ile şifrelenecek</div>
+    </div>
+  </div>
+
+  <!-- Image preview lightbox -->
+  <div id="imageModal" class="modal hidden" role="dialog" aria-modal="true">
+    <img id="modalImg" alt="Önizleme" />
+    <div class="row" style="justify-content:center;">
+      <button id="modalCloseBtn" class="btn btn-secondary btn-sm">Kapat</button>
     </div>
   </div>
 
@@ -203,22 +654,84 @@
     (() => {
       const STORAGE_KEY = "beamdrop_key_v1";
       const AUTO_DL_KEY = "beamdrop_autodl_v1";
+      const DEVICE_NAME_KEY = "beamdrop_device_v1";
+      const AUTO_DL_MAX_BYTES = 50 * 1024 * 1024;
+      const IMAGE_PREVIEW_MAX_BYTES = 20 * 1024 * 1024;
+      const UPLOAD_CONCURRENCY = 3;
+      const DOWNLOAD_CONCURRENCY = 2;
+      const MAX_CLIP_HISTORY = 30;
 
-      let rawKeyBytes = null;
       let aesKey = null;
       let authToken = null;
       let chunkSize = 4 * 1024 * 1024;
+      let hostName = "";
       let eventSource = null;
+      let reconnectTimer = null;
+      let reconnectAttempt = 0;
+      let authInvalidated = false;
+
       let latestClipStr = "";
-      const knownOfferIds = new Set();
+      let clipHistoryExpanded = false;
+      const clipHistory = [];
+      const knownClipIds = new Set();
+
+      // offerId -> record
+      const offerMap = new Map();
+      const removedOfferIds = new Set();
+      const activeSnapshots = new Map();
+      let stateFetchEpoch = 0;
+      let latestAppliedStateEpoch = 0;
+      let offerMutationChain = Promise.resolve();
+      // thumbnail queue
+      const thumbQueue = [];
+      let activeThumbFetches = 0;
+
+      function enqueueOfferMutation(task) {
+        offerMutationChain = offerMutationChain.then(task, task);
+        return offerMutationChain;
+      }
+
+      let toastTimer = null;
+      let dragDepth = 0;
+      let modalBlobUrl = null;
 
       const $ = (id) => document.getElementById(id);
+
+      function detectDefaultDeviceName() {
+        const ua = navigator.userAgent || "";
+        let os = "Tarayıcı";
+        if (/Android/i.test(ua)) os = /Samsung|SM-/i.test(ua) ? "Samsung" : "Android";
+        else if (/iPhone/i.test(ua)) os = "iPhone";
+        else if (/iPad/i.test(ua)) os = "iPad";
+        else if (/Macintosh|Mac OS/i.test(ua)) os = "Mac";
+        else if (/Windows/i.test(ua)) os = "Windows";
+        else if (/Linux/i.test(ua)) os = "Linux";
+
+        let browser = "Web";
+        if (/SamsungBrowser/i.test(ua)) browser = "Samsung Internet";
+        else if (/Edg\//i.test(ua)) browser = "Edge";
+        else if (/Firefox\//i.test(ua)) browser = "Firefox";
+        else if (/Chrome\//i.test(ua)) browser = "Chrome";
+        else if (/Safari\//i.test(ua)) browser = "Safari";
+
+        return os === browser ? browser : `${os} ${browser}`;
+      }
+
+      function getDeviceName() {
+        const saved = localStorage.getItem(DEVICE_NAME_KEY);
+        return (saved && saved.trim()) ? saved.trim() : detectDefaultDeviceName();
+      }
+
+      function updateDeviceBadge() {
+        $("deviceNameBtn").textContent = "📱 " + getDeviceName();
+      }
 
       function showToast(msg) {
         const t = $("toast");
         t.textContent = msg;
         t.classList.add("show");
-        setTimeout(() => t.classList.remove("show"), 2400);
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => t.classList.remove("show"), 2600);
       }
 
       function fromBase64Url(str) {
@@ -254,10 +767,52 @@
       }
 
       function formatSize(bytes) {
+        if (!Number.isFinite(bytes) || bytes < 0) return "0 B";
         if (bytes < 1024) return bytes + " B";
         if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + " KB";
         if (bytes < 1024 * 1024 * 1024) return (bytes / (1024 * 1024)).toFixed(1) + " MB";
         return (bytes / (1024 * 1024 * 1024)).toFixed(2) + " GB";
+      }
+
+      function formatSpeed(bytesPerSec) {
+        if (!Number.isFinite(bytesPerSec) || bytesPerSec <= 0) return "";
+        if (bytesPerSec < 1024 * 1024) return Math.round(bytesPerSec / 1024) + " KB/s";
+        return (bytesPerSec / (1024 * 1024)).toFixed(1) + " MB/s";
+      }
+
+      function formatTime(tsSec) {
+        if (!tsSec) return "";
+        try {
+          const d = new Date(tsSec * 1000);
+          return d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+        } catch {
+          return "";
+        }
+      }
+
+      function sleep(ms) {
+        return new Promise((r) => setTimeout(r, ms));
+      }
+
+      function fileIcon(mime, name) {
+        const m = (mime || "").toLowerCase();
+        const n = (name || "").toLowerCase();
+        if (m.startsWith("image/")) return "🖼️";
+        if (m.startsWith("video/")) return "🎬";
+        if (m.startsWith("audio/")) return "🎵";
+        if (m.includes("pdf") || n.endsWith(".pdf")) return "📄";
+        if (m.includes("zip") || n.endsWith(".zip") || n.endsWith(".tar") || n.endsWith(".gz")) return "🗜️";
+        return "📁";
+      }
+
+      function extractSafeURL(text) {
+        const trimmed = (text || "").trim();
+        if (!/^https?:\/\/\S+$/i.test(trimmed)) return null;
+        try {
+          const u = new URL(trimmed);
+          if (u.protocol === "http:" || u.protocol === "https:") return u.href;
+        } catch {}
+        return null;
       }
 
       async function initCrypto(keyB64Url) {
@@ -266,9 +821,8 @@
         }
         const bytes = fromBase64Url(keyB64Url.trim());
         if (bytes.length !== 32) {
-          throw new Error("Geçersiz şifreleme anahtarı.");
+          throw new Error("Geçersiz şifreleme anahtarı (32 bayt bekleniyordu).");
         }
-        rawKeyBytes = bytes;
         aesKey = await crypto.subtle.importKey("raw", bytes, { name: "AES-GCM" }, false, ["encrypt", "decrypt"]);
         const hmacKey = await crypto.subtle.importKey("raw", bytes, { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
         const sig = await crypto.subtle.sign("HMAC", hmacKey, new TextEncoder().encode("beamdrop-auth-v1"));
@@ -290,8 +844,9 @@
 
       async function decryptBytes(buf) {
         const bytes = new Uint8Array(buf);
-        const iv = bytes.slice(0, 12);
-        const ct = bytes.slice(12);
+        if (bytes.length < 28) throw new Error("Şifreli veri bozuk");
+        const iv = bytes.subarray(0, 12);
+        const ct = bytes.subarray(12);
         const pt = await crypto.subtle.decrypt({ name: "AES-GCM", iv }, aesKey, ct);
         return new Uint8Array(pt);
       }
@@ -312,165 +867,189 @@
         $("statusText").textContent = text;
       }
 
+      function renderErrorBox(container, userMsg, techDetail) {
+        container.textContent = "";
+        const msgEl = document.createElement("div");
+        msgEl.textContent = userMsg;
+        container.appendChild(msgEl);
+        if (techDetail) {
+          const det = document.createElement("details");
+          det.className = "tech-details";
+          const sum = document.createElement("summary");
+          sum.textContent = "Teknik detay";
+          const pre = document.createElement("div");
+          pre.className = "tech-pre";
+          pre.textContent = String(techDetail);
+          det.appendChild(sum);
+          det.appendChild(pre);
+          container.appendChild(det);
+        }
+        container.classList.remove("hidden");
+      }
+
+      function explainTransferError(err, kind) {
+        const status = err && err.status;
+        if (status === 401) {
+          return "Eşleştirme anahtarı Mac ile eşleşmiyor. Mac'ten güncel QR kodu okut veya yeni linki yapıştır.";
+        }
+        if (status === 404) {
+          return kind === "download"
+            ? "Bu dosya artık Mac'te mevcut değil (kaldırılmış olabilir)."
+            : "Yükleme oturumu Mac tarafından kapatıldı. Tekrar Dene'ye dokun.";
+        }
+        if (status === 413) {
+          return "Dosya boyutu sunucu üst sınırını aşıyor.";
+        }
+        if (status === 429) {
+          return "Mac'te aynı anda çok fazla aktarım var. Birkaç saniye bekleyip Tekrar Dene'ye dokun.";
+        }
+        if (err && (err.name === "TypeError" || /network|failed to fetch/i.test(err.message || ""))) {
+          return "Mac'e ulaşılamıyor. İki cihazın da aynı Wi-Fi ağında olduğundan ve Mac'te BeamDrop'un açık olduğundan emin ol.";
+        }
+        return kind === "download"
+          ? "İndirme tamamlanamadı. Bağlantıyı kontrol edip Tekrar Dene'ye dokun."
+          : "Gönderim tamamlanamadı. Bağlantıyı kontrol edip Tekrar Dene'ye dokun.";
+      }
+
+      function handleAuthFailure(msg, techDetail) {
+        if (authInvalidated) return;
+        authInvalidated = true;
+        if (reconnectTimer) {
+          clearTimeout(reconnectTimer);
+          reconnectTimer = null;
+        }
+        if (eventSource) {
+          eventSource.close();
+          eventSource = null;
+        }
+        setStatus("err", "Hata — anahtar geçersiz");
+        $("mainUI").classList.add("hidden");
+        $("setupCard").classList.remove("hidden");
+        renderErrorBox(
+          $("setupAlert"),
+          msg || "Eşleştirme anahtarı eşleşmedi. Mac menü çubuğundan güncel QR kodu okut veya yeni linki yapıştır.",
+          techDetail || "HTTP 401 — Bearer HMAC doğrulaması başarısız"
+        );
+        showToast("Hata: Yetkisiz erişim — yeni anahtar gerekli");
+      }
+
       async function apiFetch(url, options = {}) {
         const headers = Object.assign({}, options.headers || {}, {
           Authorization: "Bearer " + authToken
         });
         const res = await fetch(url, Object.assign({}, options, { headers }));
+        if (res.status === 401) {
+          handleAuthFailure("Anahtar Mac ile eşleşmiyor (anahtar yenilenmiş olabilir).");
+          const err = new Error("HTTP 401");
+          err.status = 401;
+          throw err;
+        }
         if (!res.ok) {
-          throw new Error("HTTP " + res.status);
+          let detail = "HTTP " + res.status;
+          let json = null;
+          try {
+            json = await res.json();
+            if (json && json.error) detail = json.error;
+          } catch {}
+          const err = new Error(detail);
+          err.status = res.status;
+          err.body = json;
+          throw err;
         }
         return res;
       }
 
-      async function handleIncomingClipboard(payload) {
+      // ================= CLIPBOARD =================
+
+      function renderClipboardHistory() {
+        const wrap = $("clipHistoryWrap");
+        const list = $("clipHistoryList");
+        if (clipHistory.length <= 1) {
+          wrap.classList.add("hidden");
+          return;
+        }
+        wrap.classList.remove("hidden");
+        $("clipHistoryTitle").textContent = `Pano Geçmişi (${clipHistory.length})`;
+        $("toggleClipHistoryBtn").textContent = clipHistoryExpanded ? "Gizle" : "Göster";
+        list.classList.toggle("hidden", !clipHistoryExpanded);
+
+        list.textContent = "";
+        for (const item of clipHistory) {
+          const row = document.createElement("div");
+          row.className = "clip-hist-item";
+
+          const txt = document.createElement("div");
+          txt.className = "clip-hist-text";
+          txt.textContent = item.text.replace(/\s+/g, " ").trim() || "(Boşluk)";
+          txt.title = item.text;
+
+          const timeEl = document.createElement("span");
+          timeEl.className = "clip-hist-time";
+          timeEl.textContent = formatTime(item.timestamp);
+
+          const copyBtn = document.createElement("button");
+          copyBtn.className = "btn btn-secondary btn-xs";
+          copyBtn.textContent = "Kopyala";
+          copyBtn.addEventListener("click", () => copyTextToClipboard(item.text));
+
+          row.appendChild(txt);
+          row.appendChild(timeEl);
+          row.appendChild(copyBtn);
+          list.appendChild(row);
+        }
+      }
+
+      async function handleIncomingClipboard(payload, isInitial = false) {
+        if (!payload || !payload.encText) return;
+        const clipId = payload.id || ("legacy-" + payload.encText.slice(0, 24));
+        if (knownClipIds.has(clipId)) return;
+
         try {
           const text = await decryptString(payload.encText);
-          latestClipStr = text;
-          $("incomingClipText").textContent = text;
-          $("incomingClipWrap").classList.remove("hidden");
+          knownClipIds.add(clipId);
+          const entry = { id: clipId, text, timestamp: payload.timestamp || Date.now() / 1000 };
+          clipHistory.unshift(entry);
+          clipHistory.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+          if (clipHistory.length > MAX_CLIP_HISTORY) clipHistory.length = MAX_CLIP_HISTORY;
+
+          const newest = clipHistory[0];
+          if (newest) {
+            latestClipStr = newest.text;
+            $("incomingClipText").textContent = newest.text;
+            $("incomingClipMeta").textContent = [
+              formatTime(newest.timestamp),
+              `${newest.text.length} karakter`
+            ].filter(Boolean).join(" • ");
+            $("incomingClipWrap").classList.remove("hidden");
+
+            const safeUrl = extractSafeURL(newest.text);
+            const linkBtn = $("openIncomingLinkBtn");
+            if (safeUrl) {
+              linkBtn.href = safeUrl;
+              linkBtn.classList.remove("hidden");
+            } else {
+              linkBtn.removeAttribute("href");
+              linkBtn.classList.add("hidden");
+            }
+          }
+
+          renderClipboardHistory();
+          if (!isInitial) {
+            showToast("Mac panosundan yeni metin geldi");
+          }
         } catch (e) {
           console.error("Clipboard decrypt err", e);
         }
       }
 
-      async function handleIncomingOffer(offer, isInitialLoad = false) {
-        if (knownOfferIds.has(offer.id)) return;
-        knownOfferIds.add(offer.id);
-
+      async function copyTextToClipboard(text) {
+        if (!text) return;
         try {
-          const metaStr = await decryptString(offer.encMeta);
-          const meta = JSON.parse(metaStr);
-          renderOfferCard(offer, meta, !isInitialLoad && $("autoDownloadToggle").checked);
-        } catch (e) {
-          console.error("Offer decrypt err", e);
+          await navigator.clipboard.writeText(text);
+          showToast("Panoya kopyalandı");
+        } catch {
+          showToast("Tarayıcı izni reddedildi, metni seçip kopyala");
         }
-      }
-
-      function renderOfferCard(offer, meta, shouldAutoDownload) {
-        $("emptyFilesMsg").classList.add("hidden");
-        const list = $("incomingFilesList");
-
-        const card = document.createElement("div");
-        card.className = "file-item";
-
-        const top = document.createElement("div");
-        top.className = "file-top";
-
-        const info = document.createElement("div");
-        const nameEl = document.createElement("div");
-        nameEl.className = "file-name";
-        nameEl.textContent = meta.name || "dosya";
-        const metaEl = document.createElement("div");
-        metaEl.className = "file-meta";
-        metaEl.textContent = formatSize(offer.size || 0);
-        info.appendChild(nameEl);
-        info.appendChild(metaEl);
-
-        const dlBtn = document.createElement("button");
-        dlBtn.className = "btn btn-primary btn-sm";
-        dlBtn.style.width = "auto";
-        dlBtn.textContent = "İndir";
-
-        top.appendChild(info);
-        top.appendChild(dlBtn);
-        card.appendChild(top);
-
-        const progWrap = document.createElement("div");
-        progWrap.className = "progress-bar hidden";
-        const progFill = document.createElement("div");
-        progFill.className = "progress-fill";
-        progWrap.appendChild(progFill);
-        card.appendChild(progWrap);
-
-        let cachedBlobURL = null;
-
-        async function downloadAndDecrypt() {
-          if (cachedBlobURL) {
-            triggerSave(cachedBlobURL, meta.name);
-            return;
-          }
-          dlBtn.disabled = true;
-          dlBtn.textContent = "Şifre Çözülüyor...";
-          progWrap.classList.remove("hidden");
-          try {
-            const total = Math.max(1, offer.totalChunks || 1);
-            const decryptedParts = [];
-            for (let i = 0; i < total; i++) {
-              const res = await apiFetch(`/api/download/${encodeURIComponent(offer.id)}/${i}`);
-              const encBuf = await res.arrayBuffer();
-              const plain = await decryptBytes(encBuf);
-              decryptedParts.push(plain);
-              progFill.style.width = Math.round(((i + 1) / total) * 100) + "%";
-            }
-            const blob = new Blob(decryptedParts, { type: meta.mime || "application/octet-stream" });
-            cachedBlobURL = URL.createObjectURL(blob);
-
-            if ((meta.mime || "").startsWith("image/")) {
-              const img = document.createElement("img");
-              img.className = "preview-img";
-              img.src = cachedBlobURL;
-              card.appendChild(img);
-            }
-
-            triggerSave(cachedBlobURL, meta.name);
-            dlBtn.textContent = "Tekrar Kaydet";
-            dlBtn.disabled = false;
-            showToast("İndirildi: " + meta.name);
-          } catch (e) {
-            dlBtn.textContent = "Tekrar Dene";
-            dlBtn.disabled = false;
-            showToast("İndirme hatası: " + e.message);
-          }
-        }
-
-        dlBtn.addEventListener("click", downloadAndDecrypt);
-        list.prepend(card);
-
-        if (shouldAutoDownload) {
-          downloadAndDecrypt();
-        }
-      }
-
-      function triggerSave(blobUrl, filename) {
-        const a = document.createElement("a");
-        a.href = blobUrl;
-        a.download = filename || "dosya";
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-      }
-
-      async function loadInitialState() {
-        const res = await apiFetch("/api/state");
-        const state = await res.json();
-        if (state.chunkSize) chunkSize = state.chunkSize;
-        setStatus("ok", `${state.host || "Mac"} ile bağlı`);
-        if (state.clipboard) {
-          await handleIncomingClipboard(state.clipboard);
-        }
-        if (Array.isArray(state.offers)) {
-          // Render oldest to newest so newest ends up on top
-          for (const offer of state.offers.slice().reverse()) {
-            await handleIncomingOffer(offer, true);
-          }
-        }
-      }
-
-      function connectSSE() {
-        if (eventSource) {
-          eventSource.close();
-          eventSource = null;
-        }
-        eventSource = new EventSource("/api/events?token=" + encodeURIComponent(authToken));
-        eventSource.onopen = () => setStatus("ok", "Şifreli bağlantı aktif");
-        eventSource.onerror = () => setStatus("err", "Yeniden bağlanıyor...");
-        eventSource.addEventListener("clipboard", (ev) => {
-          handleIncomingClipboard(JSON.parse(ev.data));
-        });
-        eventSource.addEventListener("file_offer", (ev) => {
-          handleIncomingOffer(JSON.parse(ev.data), false);
-        });
       }
 
       async function sendClipboardText(text) {
@@ -484,55 +1063,991 @@
         showToast("Mac panosuna gönderildi");
       }
 
-      async function uploadFiles(files) {
-        if (!files || !files.length) return;
-        $("uploadStatus").classList.remove("hidden");
-        for (let fIdx = 0; fIdx < files.length; fIdx++) {
-          const file = files[fIdx];
-          const totalChunks = Math.max(1, Math.ceil(file.size / chunkSize));
-          $("uploadLabel").textContent = `Şifrelenip gönderiliyor (${fIdx + 1}/${files.length}): ${file.name}`;
-          $("uploadProgress").style.width = "0%";
-
-          const encMeta = await encryptString(JSON.stringify({
-            name: file.name,
-            mime: file.type || "application/octet-stream"
-          }));
-
-          const initRes = await apiFetch("/api/upload/init", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ encMeta, size: file.size, totalChunks })
+      async function imageBlobToPngBlob(blob) {
+        if (blob.type === "image/png") return blob;
+        const bitmap = await createImageBitmap(blob);
+        try {
+          const canvas = document.createElement("canvas");
+          canvas.width = bitmap.width;
+          canvas.height = bitmap.height;
+          const ctx = canvas.getContext("2d");
+          ctx.drawImage(bitmap, 0, 0);
+          return await new Promise((resolve, reject) => {
+            canvas.toBlob((b) => b ? resolve(b) : reject(new Error("PNG dönüştürme başarısız")), "image/png");
           });
-          const { uploadId } = await initRes.json();
+        } finally {
+          bitmap.close();
+        }
+      }
 
-          for (let i = 0; i < totalChunks; i++) {
-            const start = i * chunkSize;
-            const end = Math.min(file.size, start + chunkSize);
-            const sliceBuf = await file.slice(start, end).arrayBuffer();
-            const encChunk = await encryptBytes(new Uint8Array(sliceBuf));
-            await apiFetch(`/api/upload/chunk/${encodeURIComponent(uploadId)}/${i}`, {
-              method: "POST",
-              headers: { "Content-Type": "application/octet-stream" },
-              body: encChunk
-            });
-            $("uploadProgress").style.width = Math.round(((i + 1) / totalChunks) * 100) + "%";
+      async function copyImageBlobToClipboard(blob) {
+        if (!navigator.clipboard || typeof ClipboardItem === "undefined" || !navigator.clipboard.write) {
+          throw new Error("Tarayıcı panoya resim kopyalamayı desteklemiyor");
+        }
+        const pngBlob = await imageBlobToPngBlob(blob);
+        await navigator.clipboard.write([new ClipboardItem({ "image/png": pngBlob })]);
+      }
+
+      // ================= LIGHTBOX =================
+
+      function openLightbox(srcUrl) {
+        modalBlobUrl = srcUrl;
+        $("modalImg").src = srcUrl;
+        $("imageModal").classList.remove("hidden");
+      }
+
+      function closeLightbox() {
+        $("imageModal").classList.add("hidden");
+        $("modalImg").removeAttribute("src");
+        modalBlobUrl = null;
+      }
+
+      $("modalCloseBtn").addEventListener("click", closeLightbox);
+      $("imageModal").addEventListener("click", (e) => {
+        if (e.target === $("imageModal")) closeLightbox();
+      });
+
+      // ================= THUMBNAILS =================
+
+      function scheduleThumbFetch(offerId) {
+        const rec = offerMap.get(offerId);
+        if (!rec || rec.thumbLoaded || rec.thumbQueued) return;
+        rec.thumbQueued = true;
+        thumbQueue.push(offerId);
+        drainThumbQueue();
+      }
+
+      async function drainThumbQueue() {
+        while (activeThumbFetches < 3 && thumbQueue.length > 0) {
+          const offerId = thumbQueue.shift();
+          const rec = offerMap.get(offerId);
+          if (!rec) continue;
+          activeThumbFetches++;
+          fetchThumb(offerId, rec).finally(() => {
+            activeThumbFetches--;
+            drainThumbQueue();
+          });
+        }
+      }
+
+      async function fetchThumb(offerId, rec) {
+        try {
+          const res = await fetch(`/api/thumb/${encodeURIComponent(offerId)}`, {
+            headers: { Authorization: "Bearer " + authToken }
+          });
+          if (!res.ok) return;
+          const encBuf = await res.arrayBuffer();
+          const plain = await decryptBytes(encBuf);
+          if (!offerMap.has(offerId)) return;
+          const blob = new Blob([plain], { type: "image/jpeg" });
+          const url = URL.createObjectURL(blob);
+          setCardThumbUrl(rec, url);
+          rec.thumbLoaded = true;
+        } catch {}
+      }
+
+      function setCardThumbUrl(rec, url) {
+        if (rec.thumbUrl && rec.thumbUrl !== url) {
+          URL.revokeObjectURL(rec.thumbUrl);
+        }
+        rec.thumbUrl = url;
+        rec.thumbSlot.textContent = "";
+        const img = document.createElement("img");
+        img.src = url;
+        img.alt = rec.meta.name || "Önizleme";
+        img.addEventListener("click", () => openLightbox(rec.previewUrl || url));
+        rec.thumbSlot.appendChild(img);
+      }
+
+      // ================= INCOMING OFFERS & STREAMING DOWNLOAD =================
+
+      function updateOffersCount() {
+        const count = offerMap.size;
+        const badge = $("offersCountBadge");
+        badge.textContent = String(count);
+        badge.classList.toggle("hidden", count === 0);
+        $("emptyFilesMsg").classList.toggle("hidden", count > 0);
+      }
+
+      function destroyOfferRecord(offerId) {
+        const rec = offerMap.get(offerId);
+        if (!rec) return;
+        if (rec.abortCtrl) {
+          rec.cancelled = true;
+          rec.abortCtrl.abort();
+        }
+        if (rec.thumbUrl) URL.revokeObjectURL(rec.thumbUrl);
+        if (rec.previewUrl) URL.revokeObjectURL(rec.previewUrl);
+        rec.previewBlob = null;
+        if (rec.saveRevokeTimer) clearTimeout(rec.saveRevokeTimer);
+        if (rec.activeSaveUrl) URL.revokeObjectURL(rec.activeSaveUrl);
+        rec.card.remove();
+        offerMap.delete(offerId);
+        updateOffersCount();
+      }
+
+      function markOfferExpiredOrDestroy(offerId) {
+        const rec = offerMap.get(offerId);
+        if (!rec) return;
+        if (rec.completed) {
+          rec.expiredOnServer = true;
+          if (!rec.activeSaveUrl && !rec.downloading) {
+            rec.dlBtn.textContent = "Mac'ten kaldırıldı";
+            rec.dlBtn.disabled = true;
+          }
+        } else {
+          destroyOfferRecord(offerId);
+        }
+      }
+
+      function removeOffer(offerId, fromServerEvent = false) {
+        if (fromServerEvent && offerId) {
+          for (const tracker of activeSnapshots.values()) {
+            tracker.sseRemoved.add(offerId);
+            tracker.sseAdded.delete(offerId);
+          }
+        }
+        return enqueueOfferMutation(async () => {
+          if (fromServerEvent && offerId) {
+            removedOfferIds.add(offerId);
+            if (removedOfferIds.size > 300) {
+              const first = removedOfferIds.values().next().value;
+              removedOfferIds.delete(first);
+            }
+          }
+          markOfferExpiredOrDestroy(offerId);
+        });
+      }
+
+      function handleIncomingOffer(offer, isInitialLoad = false) {
+        if (!isInitialLoad && offer && offer.id) {
+          for (const tracker of activeSnapshots.values()) {
+            tracker.sseAdded.add(offer.id);
+            tracker.sseRemoved.delete(offer.id);
+          }
+        }
+        return enqueueOfferMutation(async () => {
+          if (!offer || !offer.id || offerMap.has(offer.id) || removedOfferIds.has(offer.id)) return;
+          try {
+            const metaStr = await decryptString(offer.encMeta);
+            if (offerMap.has(offer.id) || removedOfferIds.has(offer.id)) return;
+            const meta = JSON.parse(metaStr);
+            const autoDl = !isInitialLoad && $("autoDownloadToggle").checked && (offer.size || 0) <= AUTO_DL_MAX_BYTES;
+            renderOfferCard(offer, meta, autoDl, !isInitialLoad && $("autoDownloadToggle").checked && (offer.size || 0) > AUTO_DL_MAX_BYTES);
+            scheduleThumbFetch(offer.id);
+          } catch (e) {
+            console.error("Offer decrypt err", e);
+          }
+        });
+      }
+
+      async function fetchChunksBounded(offerId, totalChunks, onChunk, signal) {
+        let nextWrite = 0;
+        let nextFetch = 0;
+        const buffer = new Map();
+        const concurrency = Math.min(DOWNLOAD_CONCURRENCY, totalChunks);
+
+        async function fetchOne(idx) {
+          let lastErr = null;
+          for (let attempt = 0; attempt < 3; attempt++) {
+            if (signal.aborted) throw new DOMException("Aborted", "AbortError");
+            try {
+              const res = await apiFetch(`/api/download/${encodeURIComponent(offerId)}/${idx}`, { signal });
+              const encBuf = await res.arrayBuffer();
+              return await decryptBytes(encBuf);
+            } catch (err) {
+              if (err.name === "AbortError" || err.status === 401 || err.status === 404) throw err;
+              lastErr = err;
+              await sleep(350 * (attempt + 1));
+            }
+          }
+          throw lastErr || new Error("Parça indirilemedi");
+        }
+
+        // Sliding window keeps at most concurrency+1 chunks in memory while flushing in-order
+        const inFlight = new Map();
+        try {
+          while (nextWrite < totalChunks) {
+            while (nextFetch < totalChunks && inFlight.size < concurrency && (nextFetch - nextWrite) < concurrency + 1) {
+              const idx = nextFetch++;
+              inFlight.set(idx, fetchOne(idx).then((plain) => {
+                inFlight.delete(idx);
+                buffer.set(idx, plain);
+              }));
+            }
+
+            if (buffer.has(nextWrite)) {
+              const chunk = buffer.get(nextWrite);
+              buffer.delete(nextWrite);
+              await onChunk(nextWrite, chunk);
+              nextWrite++;
+            } else {
+              if (signal.aborted) throw new DOMException("Aborted", "AbortError");
+              await Promise.race(inFlight.values());
+            }
+          }
+        } finally {
+          for (const p of inFlight.values()) p.catch(() => {});
+          inFlight.clear();
+          buffer.clear();
+        }
+      }
+
+      function triggerSave(blobUrl, filename) {
+        const a = document.createElement("a");
+        a.href = blobUrl;
+        a.download = filename || "dosya";
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+      }
+
+      function renderOfferCard(offer, meta, shouldAutoDownload, autoSkippedLarge) {
+        const list = $("incomingFilesList");
+        const card = document.createElement("div");
+        card.className = "file-item";
+
+        const top = document.createElement("div");
+        top.className = "file-top";
+
+        const lead = document.createElement("div");
+        lead.className = "file-lead";
+
+        const thumbSlot = document.createElement("div");
+        thumbSlot.className = "thumb-slot";
+        thumbSlot.textContent = fileIcon(meta.mime, meta.name);
+
+        const info = document.createElement("div");
+        info.className = "file-info";
+
+        const nameEl = document.createElement("div");
+        nameEl.className = "file-name";
+        const nameText = document.createElement("span");
+        nameText.textContent = meta.name || "dosya";
+        nameEl.appendChild(nameText);
+        if (meta.clip) {
+          const clipBadge = document.createElement("span");
+          clipBadge.className = "badge badge-amber";
+          clipBadge.textContent = "📋 Pano";
+          nameEl.appendChild(clipBadge);
+        }
+
+        const metaEl = document.createElement("div");
+        metaEl.className = "file-meta";
+        const baseMetaText = [
+          formatSize(offer.size || 0),
+          formatTime(offer.timestamp)
+        ].filter(Boolean).join(" • ");
+        metaEl.textContent = autoSkippedLarge ? `${baseMetaText} • Oto indirme >50 MB atlandı` : baseMetaText;
+
+        info.appendChild(nameEl);
+        info.appendChild(metaEl);
+        lead.appendChild(thumbSlot);
+        lead.appendChild(info);
+
+        const actions = document.createElement("div");
+        actions.className = "file-actions";
+
+        const dlBtn = document.createElement("button");
+        dlBtn.className = "btn btn-primary btn-sm";
+        dlBtn.textContent = "İndir";
+
+        const cancelBtn = document.createElement("button");
+        cancelBtn.className = "btn btn-danger btn-sm hidden";
+        cancelBtn.textContent = "İptal";
+
+        let copyImgBtn = null;
+        if ((meta.mime || "").startsWith("image/") && navigator.clipboard && typeof ClipboardItem !== "undefined") {
+          copyImgBtn = document.createElement("button");
+          copyImgBtn.className = "btn btn-secondary btn-sm";
+          copyImgBtn.textContent = "📋 Kopyala";
+          copyImgBtn.title = "Resmi panoya kopyala";
+          actions.appendChild(copyImgBtn);
+        }
+
+        actions.appendChild(dlBtn);
+        actions.appendChild(cancelBtn);
+
+        top.appendChild(lead);
+        top.appendChild(actions);
+        card.appendChild(top);
+
+        const progWrap = document.createElement("div");
+        progWrap.className = "progress-bar hidden";
+        const progFill = document.createElement("div");
+        progFill.className = "progress-fill";
+        progWrap.appendChild(progFill);
+        card.appendChild(progWrap);
+
+        const errBox = document.createElement("div");
+        errBox.className = "err-box hidden";
+        card.appendChild(errBox);
+
+        const rec = {
+          offer,
+          meta,
+          card,
+          metaEl,
+          dlBtn,
+          thumbSlot,
+          thumbUrl: null,
+          previewUrl: null,
+          previewBlob: null,
+          activeSaveUrl: null,
+          saveRevokeTimer: null,
+          thumbLoaded: false,
+          thumbQueued: false,
+          abortCtrl: null,
+          cancelled: false,
+          downloading: false,
+          completed: false,
+          expiredOnServer: false
+        };
+        offerMap.set(offer.id, rec);
+        updateOffersCount();
+
+        async function runDownload(userTriggered) {
+          if (rec.downloading) return;
+          if (rec.activeSaveUrl) {
+            triggerSave(rec.activeSaveUrl, meta.name);
+            return;
+          }
+          if (rec.expiredOnServer) {
+            showToast("Bu dosya artık Mac'te mevcut değil");
+            return;
           }
 
-          await apiFetch(`/api/upload/finish/${encodeURIComponent(uploadId)}`, { method: "POST" });
-          showToast("Gönderildi: " + file.name);
+          rec.downloading = true;
+          rec.cancelled = false;
+          rec.abortCtrl = new AbortController();
+          const signal = rec.abortCtrl.signal;
+
+          let writable = null;
+          const canStreamPicker = userTriggered && typeof window.showSaveFilePicker === "function";
+
+          if (canStreamPicker) {
+            try {
+              const fileHandle = await window.showSaveFilePicker({
+                suggestedName: meta.name || "dosya"
+              });
+              writable = await fileHandle.createWritable();
+            } catch (pickerErr) {
+              rec.downloading = false;
+              rec.abortCtrl = null;
+              if (pickerErr && pickerErr.name === "AbortError") {
+                return;
+              }
+              writable = null;
+            }
+          }
+
+          dlBtn.disabled = true;
+          dlBtn.textContent = "Aktarılıyor...";
+          cancelBtn.classList.remove("hidden");
+          progWrap.classList.remove("hidden");
+          errBox.classList.add("hidden");
+          progFill.classList.remove("err");
+          progFill.style.width = "0%";
+
+          const total = Math.max(1, offer.totalChunks || 1);
+          const startedAt = performance.now();
+          let bytesDone = 0;
+          const parts = writable ? null : [];
+
+          try {
+            await fetchChunksBounded(offer.id, total, async (idx, plain) => {
+              if (writable) {
+                await writable.write(plain);
+              } else {
+                parts.push(plain);
+              }
+              bytesDone += plain.byteLength;
+              const pct = Math.round(((idx + 1) / total) * 100);
+              const elapsedSec = Math.max(0.05, (performance.now() - startedAt) / 1000);
+              const speed = formatSpeed(bytesDone / elapsedSec);
+              progFill.style.width = pct + "%";
+              metaEl.textContent = `Aktarılıyor • ${formatSize(bytesDone)} / ${formatSize(offer.size || bytesDone)} • %${pct}${speed ? " • " + speed : ""}`;
+            }, signal);
+
+            if (writable) {
+              await writable.close();
+              writable = null;
+              dlBtn.textContent = "Kaydedildi ✓";
+            } else {
+              const blob = new Blob(parts, { type: meta.mime || "application/octet-stream" });
+              parts.length = 0;
+              const blobUrl = URL.createObjectURL(blob);
+
+              if ((meta.mime || "").startsWith("image/") && blob.size <= IMAGE_PREVIEW_MAX_BYTES) {
+                if (rec.previewUrl) URL.revokeObjectURL(rec.previewUrl);
+                rec.previewBlob = blob;
+                rec.previewUrl = URL.createObjectURL(blob);
+                let img = card.querySelector("img.preview-img");
+                if (!img) {
+                  img = document.createElement("img");
+                  img.className = "preview-img";
+                  img.alt = meta.name || "Resim";
+                  img.addEventListener("click", () => openLightbox(rec.previewUrl));
+                  card.appendChild(img);
+                }
+                img.src = rec.previewUrl;
+              }
+
+              triggerSave(blobUrl, meta.name);
+              rec.activeSaveUrl = blobUrl;
+              if (rec.saveRevokeTimer) clearTimeout(rec.saveRevokeTimer);
+              rec.saveRevokeTimer = setTimeout(() => {
+                if (rec.activeSaveUrl === blobUrl) {
+                  URL.revokeObjectURL(blobUrl);
+                  rec.activeSaveUrl = null;
+                  if (rec.expiredOnServer) {
+                    dlBtn.textContent = "Mac'ten kaldırıldı";
+                    dlBtn.disabled = true;
+                  } else {
+                    dlBtn.textContent = "İndir";
+                  }
+                }
+              }, 45000);
+              dlBtn.textContent = "Tekrar Kaydet";
+            }
+
+            rec.completed = true;
+            metaEl.textContent = `${baseMetaText} • Tamamlandı ✓`;
+            showToast("Tamamlandı: " + (meta.name || "dosya"));
+          } catch (e) {
+            if (parts) parts.length = 0;
+            if (writable) {
+              try { await writable.abort(); } catch {}
+            }
+            if (e.name === "AbortError" || rec.cancelled) {
+              metaEl.textContent = `${baseMetaText} • İptal edildi`;
+              progFill.style.width = "0%";
+              progWrap.classList.add("hidden");
+              dlBtn.textContent = "İndir";
+              showToast("İndirme iptal edildi");
+            } else {
+              progFill.classList.add("err");
+              metaEl.textContent = `${baseMetaText} • Hata`;
+              dlBtn.textContent = "↻ Tekrar Dene";
+              renderErrorBox(errBox, explainTransferError(e, "download"), e.message || String(e));
+              showToast("Hata: " + explainTransferError(e, "download"));
+            }
+          } finally {
+            rec.downloading = false;
+            rec.abortCtrl = null;
+            if (!rec.expiredOnServer || rec.activeSaveUrl) {
+              dlBtn.disabled = false;
+            }
+            cancelBtn.classList.add("hidden");
+          }
         }
-        setTimeout(() => $("uploadStatus").classList.add("hidden"), 1500);
+
+        dlBtn.addEventListener("click", () => runDownload(true));
+        cancelBtn.addEventListener("click", () => {
+          if (rec.abortCtrl) {
+            rec.cancelled = true;
+            rec.abortCtrl.abort();
+          }
+        });
+
+        if (copyImgBtn) {
+          copyImgBtn.addEventListener("click", async () => {
+            if ((offer.size || 0) > IMAGE_PREVIEW_MAX_BYTES) {
+              showToast("Resim panoya kopyalamak için çok büyük (>20 MB)");
+              return;
+            }
+            copyImgBtn.disabled = true;
+            const orig = copyImgBtn.textContent;
+            copyImgBtn.textContent = "...";
+            try {
+              let blob = null;
+              if (rec.previewBlob) {
+                blob = rec.previewBlob;
+              } else {
+                const total = Math.max(1, offer.totalChunks || 1);
+                const parts = [];
+                const ctrl = new AbortController();
+                await fetchChunksBounded(offer.id, total, async (_idx, plain) => {
+                  parts.push(plain);
+                }, ctrl.signal);
+                blob = new Blob(parts, { type: meta.mime || "image/png" });
+                parts.length = 0;
+              }
+              await copyImageBlobToClipboard(blob);
+              showToast("Resim panoya kopyalandı");
+            } catch (e) {
+              showToast(e.message || "Resim kopyalanamadı");
+            } finally {
+              copyImgBtn.disabled = false;
+              copyImgBtn.textContent = orig;
+            }
+          });
+        }
+
+        list.prepend(card);
+
+        if (shouldAutoDownload) {
+          runDownload(false);
+        }
+      }
+
+      // ================= PARALLEL UPLOAD QUEUE WITH CANCEL & RETRY =================
+
+      function createUploadItemUI(file, isClip) {
+        const queueEl = $("uploadQueue");
+        queueEl.classList.remove("hidden");
+
+        const item = document.createElement("div");
+        item.className = "file-item";
+
+        const top = document.createElement("div");
+        top.className = "file-top";
+
+        const info = document.createElement("div");
+        info.className = "file-info";
+        const nameEl = document.createElement("div");
+        nameEl.className = "file-name";
+        nameEl.textContent = file.name || "dosya";
+        if (isClip) {
+          const badge = document.createElement("span");
+          badge.className = "badge badge-amber";
+          badge.textContent = "📋 Pano Resmi";
+          nameEl.appendChild(badge);
+        }
+
+        const metaEl = document.createElement("div");
+        metaEl.className = "file-meta";
+        metaEl.textContent = `${formatSize(file.size)} • Hazırlanıyor...`;
+        info.appendChild(nameEl);
+        info.appendChild(metaEl);
+
+        const actions = document.createElement("div");
+        actions.className = "file-actions";
+
+        const cancelBtn = document.createElement("button");
+        cancelBtn.className = "btn btn-danger btn-xs";
+        cancelBtn.textContent = "✕ İptal";
+
+        const retryBtn = document.createElement("button");
+        retryBtn.className = "btn btn-secondary btn-xs hidden";
+        retryBtn.textContent = "↻ Tekrar Dene";
+
+        const closeBtn = document.createElement("button");
+        closeBtn.className = "btn btn-secondary btn-xs hidden";
+        closeBtn.textContent = "Kapat";
+
+        actions.appendChild(cancelBtn);
+        actions.appendChild(retryBtn);
+        actions.appendChild(closeBtn);
+        top.appendChild(info);
+        top.appendChild(actions);
+
+        const progWrap = document.createElement("div");
+        progWrap.className = "progress-bar";
+        const progFill = document.createElement("div");
+        progFill.className = "progress-fill";
+        progWrap.appendChild(progFill);
+
+        const errBox = document.createElement("div");
+        errBox.className = "err-box hidden";
+
+        item.appendChild(top);
+        item.appendChild(progWrap);
+        item.appendChild(errBox);
+        queueEl.prepend(item);
+
+        return {
+          item,
+          metaEl,
+          progFill,
+          errBox,
+          cancelBtn,
+          retryBtn,
+          closeBtn,
+          dismiss() {
+            item.remove();
+            if (!queueEl.children.length) queueEl.classList.add("hidden");
+          }
+        };
+      }
+
+      async function cancelUploadSession(uploadId) {
+        if (!uploadId || !authToken) return;
+        try {
+          await fetch(`/api/upload/cancel/${encodeURIComponent(uploadId)}`, {
+            method: "POST",
+            headers: { Authorization: "Bearer " + authToken }
+          });
+        } catch {}
+      }
+
+      async function uploadSingleFile(file, opts = {}) {
+        const isClip = Boolean(opts.clip);
+        const ui = createUploadItemUI(file, isClip);
+        let state = {
+          uploadId: null,
+          cancelled: false,
+          abortCtrl: new AbortController()
+        };
+
+        ui.closeBtn.addEventListener("click", () => ui.dismiss());
+        ui.cancelBtn.addEventListener("click", async () => {
+          if (state.cancelled) return;
+          state.cancelled = true;
+          state.abortCtrl.abort();
+          ui.cancelBtn.disabled = true;
+          ui.metaEl.textContent = `${formatSize(file.size)} • İptal ediliyor...`;
+          const activeId = state.uploadId;
+          state.uploadId = null;
+          if (activeId) {
+            await cancelUploadSession(activeId);
+          }
+        });
+
+        async function run() {
+          if (state.uploadId) {
+            const staleId = state.uploadId;
+            state.uploadId = null;
+            await cancelUploadSession(staleId);
+          }
+          state = {
+            uploadId: null,
+            cancelled: false,
+            abortCtrl: new AbortController()
+          };
+          ui.cancelBtn.disabled = false;
+          ui.cancelBtn.classList.remove("hidden");
+          ui.retryBtn.classList.add("hidden");
+          ui.closeBtn.classList.add("hidden");
+          ui.errBox.classList.add("hidden");
+          ui.progFill.classList.remove("err");
+          ui.progFill.style.width = "0%";
+          ui.metaEl.textContent = `${formatSize(file.size)} • Aktarılıyor...`;
+
+          const totalChunks = Math.max(1, Math.ceil(Math.max(file.size, 0) / chunkSize));
+          const startedAt = performance.now();
+          let completedChunks = 0;
+          let bytesUploaded = 0;
+
+          try {
+            const metaPayload = {
+              name: file.name || `dosya_${Date.now()}`,
+              mime: file.type || "application/octet-stream"
+            };
+            if (isClip) metaPayload.clip = true;
+
+            const encMeta = await encryptString(JSON.stringify(metaPayload));
+            const initRes = await apiFetch("/api/upload/init", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ encMeta, size: file.size, totalChunks }),
+              signal: state.abortCtrl.signal
+            });
+            const initData = await initRes.json();
+            state.uploadId = initData.uploadId;
+
+            const uploadChunkWithRetry = async (idx) => {
+              const start = idx * chunkSize;
+              const end = Math.min(file.size, start + chunkSize);
+              const plainLen = end - start;
+              const sliceBuf = await file.slice(start, end).arrayBuffer();
+              const encChunk = await encryptBytes(new Uint8Array(sliceBuf));
+
+              let lastErr = null;
+              for (let attempt = 0; attempt < 3; attempt++) {
+                if (state.cancelled) throw new DOMException("Aborted", "AbortError");
+                try {
+                  await apiFetch(`/api/upload/chunk/${encodeURIComponent(state.uploadId)}/${idx}`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/octet-stream" },
+                    body: encChunk,
+                    signal: state.abortCtrl.signal
+                  });
+                  completedChunks++;
+                  bytesUploaded += plainLen;
+                  const pct = Math.round((completedChunks / totalChunks) * 100);
+                  const elapsed = Math.max(0.05, (performance.now() - startedAt) / 1000);
+                  const speed = formatSpeed(bytesUploaded / elapsed);
+                  ui.progFill.style.width = pct + "%";
+                  ui.metaEl.textContent = `Aktarılıyor • ${completedChunks}/${totalChunks} parça (%${pct})${speed ? " • " + speed : ""}`;
+                  return;
+                } catch (err) {
+                  if (err.name === "AbortError" || err.status === 401 || err.status === 404 || err.status === 413) {
+                    throw err;
+                  }
+                  lastErr = err;
+                  await sleep(400 * (attempt + 1));
+                }
+              }
+              throw lastErr || new Error("Parça yüklenemedi");
+            };
+
+            const uploadIndices = async (indices) => {
+              let cursor = 0;
+              const workerCount = Math.min(UPLOAD_CONCURRENCY, indices.length);
+              const workers = Array.from({ length: workerCount }, async () => {
+                while (cursor < indices.length) {
+                  if (state.cancelled) throw new DOMException("Aborted", "AbortError");
+                  const idx = indices[cursor++];
+                  await uploadChunkWithRetry(idx);
+                }
+              });
+              try {
+                await Promise.all(workers);
+              } catch (err) {
+                state.abortCtrl.abort();
+                await Promise.allSettled(workers);
+                throw err;
+              }
+            };
+
+            const allIndices = Array.from({ length: totalChunks }, (_, i) => i);
+            await uploadIndices(allIndices);
+
+            // Finalize & recover any missing chunks if server returns HTTP 409
+            let finishDone = false;
+            for (let round = 0; round < 3 && !finishDone; round++) {
+              if (state.cancelled) throw new DOMException("Aborted", "AbortError");
+              try {
+                await apiFetch(`/api/upload/finish/${encodeURIComponent(state.uploadId)}`, {
+                  method: "POST",
+                  signal: state.abortCtrl.signal
+                });
+                finishDone = true;
+              } catch (finishErr) {
+                if (finishErr.status === 409 && finishErr.body && Array.isArray(finishErr.body.missingChunks) && finishErr.body.missingChunks.length > 0 && round < 2) {
+                  const missing = finishErr.body.missingChunks;
+                  completedChunks = Math.max(0, totalChunks - missing.length);
+                  ui.metaEl.textContent = `Aktarılıyor • ${missing.length} eksik parça tamamlanıyor...`;
+                  await uploadIndices(missing);
+                } else {
+                  throw finishErr;
+                }
+              }
+            }
+
+            state.uploadId = null;
+            ui.progFill.style.width = "100%";
+            ui.metaEl.textContent = `${formatSize(file.size)} • Tamamlandı ✓`;
+            ui.cancelBtn.classList.add("hidden");
+            ui.closeBtn.classList.remove("hidden");
+            showToast(isClip ? "Tamamlandı: Resim Mac panosuna gönderildi" : "Tamamlandı: " + file.name);
+            setTimeout(() => {
+              if (ui.item.isConnected) ui.dismiss();
+            }, 4000);
+          } catch (err) {
+            const orphanId = state.uploadId;
+            state.uploadId = null;
+            if (orphanId) {
+              cancelUploadSession(orphanId);
+            }
+            ui.cancelBtn.classList.add("hidden");
+            ui.closeBtn.classList.remove("hidden");
+            if (err.name === "AbortError" || state.cancelled) {
+              ui.metaEl.textContent = `${formatSize(file.size)} • İptal edildi`;
+              ui.progFill.style.width = "0%";
+              showToast("Gönderim iptal edildi: " + file.name);
+            } else {
+              ui.progFill.classList.add("err");
+              ui.metaEl.textContent = `${formatSize(file.size)} • Hata`;
+              ui.retryBtn.classList.remove("hidden");
+              renderErrorBox(ui.errBox, explainTransferError(err, "upload"), err.message || String(err));
+              showToast("Hata: " + explainTransferError(err, "upload"));
+            }
+          }
+        }
+
+        ui.retryBtn.addEventListener("click", () => run());
+        return run();
+      }
+
+      function enqueueUploads(fileList, opts = {}) {
+        const files = Array.from(fileList || []);
+        if (!files.length) return;
+        for (const file of files) {
+          uploadSingleFile(file, opts);
+        }
+      }
+
+      // ================= STATE SYNC & SSE =================
+
+      async function reconcileOffersFromSnapshot(serverOffers, epoch, tracker) {
+        return enqueueOfferMutation(async () => {
+          if (epoch < latestAppliedStateEpoch) return;
+          latestAppliedStateEpoch = epoch;
+
+          const activeIds = new Set(serverOffers.map((o) => o.id));
+          for (const id of activeIds) {
+            if (!tracker || !tracker.sseRemoved.has(id)) {
+              removedOfferIds.delete(id);
+            }
+          }
+
+          for (const existingId of Array.from(offerMap.keys())) {
+            if (!activeIds.has(existingId)) {
+              if (tracker && tracker.sseAdded.has(existingId)) {
+                continue;
+              }
+              markOfferExpiredOrDestroy(existingId);
+            }
+          }
+
+          // Render oldest to newest so newest ends up on top
+          for (const offer of serverOffers.slice().reverse()) {
+            if (!offer || !offer.id) continue;
+            if (tracker && tracker.sseRemoved.has(offer.id)) continue;
+            if (offerMap.has(offer.id) || removedOfferIds.has(offer.id)) continue;
+            try {
+              const metaStr = await decryptString(offer.encMeta);
+              if (tracker && tracker.sseRemoved.has(offer.id)) continue;
+              if (offerMap.has(offer.id) || removedOfferIds.has(offer.id)) continue;
+              const meta = JSON.parse(metaStr);
+              renderOfferCard(offer, meta, false, false);
+              scheduleThumbFetch(offer.id);
+            } catch (e) {
+              console.error("Snapshot offer decrypt err", e);
+            }
+          }
+        });
+      }
+
+      async function loadInitialState() {
+        const epoch = ++stateFetchEpoch;
+        const tracker = { sseAdded: new Set(), sseRemoved: new Set() };
+        activeSnapshots.set(epoch, tracker);
+        try {
+          const res = await apiFetch("/api/state");
+          const state = await res.json();
+          if (state.chunkSize) chunkSize = state.chunkSize;
+          if (state.host) hostName = state.host;
+          setStatus("ok", `${hostName || "Mac"} • Bağlı`);
+
+          if (Array.isArray(state.clipboards)) {
+            for (const clip of state.clipboards) {
+              await handleIncomingClipboard(clip, true);
+            }
+          }
+          if (state.clipboard) {
+            await handleIncomingClipboard(state.clipboard, true);
+          }
+
+          if (Array.isArray(state.offers)) {
+            await reconcileOffersFromSnapshot(state.offers, epoch, tracker);
+          }
+        } finally {
+          activeSnapshots.delete(epoch);
+        }
+      }
+
+      async function syncStateQuietly() {
+        if (authInvalidated || !authToken) return;
+        try {
+          await loadInitialState();
+        } catch (e) {
+          if (e.status !== 401) {
+            console.warn("State sync failed", e);
+          }
+        }
+      }
+
+      function scheduleSSEReconnect() {
+        if (authInvalidated || reconnectTimer) return;
+        const delayMs = Math.min(15000, 1000 * Math.pow(2, Math.min(reconnectAttempt, 4)));
+        reconnectAttempt++;
+        reconnectTimer = setTimeout(() => {
+          reconnectTimer = null;
+          connectSSE();
+        }, delayMs);
+      }
+
+      async function verifyAuthOnSSEError() {
+        if (authInvalidated || !authToken) return;
+        try {
+          const res = await fetch("/api/ping", {
+            headers: { Authorization: "Bearer " + authToken }
+          });
+          if (res.status === 401) {
+            handleAuthFailure(
+              "Eşleştirme anahtarı değişti veya geçersiz. Mac menü çubuğundan güncel QR kodu okut veya yeni linki yapıştır.",
+              "HTTP 401 — /api/ping doğrulaması başarısız"
+            );
+            return;
+          }
+        } catch {}
+        if (eventSource && eventSource.readyState === EventSource.CLOSED) {
+          scheduleSSEReconnect();
+        }
+      }
+
+      function connectSSE() {
+        if (authInvalidated || !authToken) return;
+        if (reconnectTimer) {
+          clearTimeout(reconnectTimer);
+          reconnectTimer = null;
+        }
+        if (eventSource) {
+          eventSource.close();
+          eventSource = null;
+        }
+
+        const device = encodeURIComponent(getDeviceName());
+        eventSource = new EventSource(`/api/events?token=${encodeURIComponent(authToken)}&device=${device}`);
+
+        eventSource.onopen = () => {
+          reconnectAttempt = 0;
+          setStatus("ok", hostName ? `${hostName} • Bağlı` : "Bağlı (şifreli)");
+          syncStateQuietly();
+        };
+
+        eventSource.onerror = () => {
+          if (authInvalidated) return;
+          setStatus("err", "Bağlantı koptu — yeniden bağlanıyor...");
+          verifyAuthOnSSEError();
+        };
+
+        eventSource.addEventListener("clipboard", (ev) => {
+          try {
+            handleIncomingClipboard(JSON.parse(ev.data), false);
+          } catch {}
+        });
+
+        eventSource.addEventListener("file_offer", (ev) => {
+          try {
+            handleIncomingOffer(JSON.parse(ev.data), false);
+          } catch {}
+        });
+
+        eventSource.addEventListener("thumb", (ev) => {
+          try {
+            const payload = JSON.parse(ev.data);
+            if (payload && payload.id) scheduleThumbFetch(payload.id);
+          } catch {}
+        });
+
+        eventSource.addEventListener("offer_removed", (ev) => {
+          try {
+            const payload = JSON.parse(ev.data);
+            if (payload && payload.id) removeOffer(payload.id, true);
+          } catch {}
+        });
       }
 
       function extractKeyFromInput(raw) {
-        const hashIdx = raw.indexOf("#key=");
+        const s = (raw || "").trim();
+        const hashIdx = s.indexOf("#key=");
         if (hashIdx !== -1) {
-          return raw.slice(hashIdx + 5).split("&")[0];
+          return s.slice(hashIdx + 5).split("&")[0];
         }
-        return raw.trim();
+        const queryIdx = s.indexOf("key=");
+        if (queryIdx !== -1 && (s.includes("://") || s.startsWith("?"))) {
+          return s.slice(queryIdx + 4).split("&")[0];
+        }
+        return s;
       }
 
       async function boot() {
+        updateDeviceBadge();
+
         const savedAutoDl = localStorage.getItem(AUTO_DL_KEY);
         if (savedAutoDl !== null) {
           $("autoDownloadToggle").checked = savedAutoDl === "1";
@@ -557,17 +2072,32 @@
         }
 
         try {
+          authInvalidated = false;
           await initCrypto(keyB64);
+          $("setupAlert").classList.add("hidden");
           $("setupCard").classList.add("hidden");
           $("mainUI").classList.remove("hidden");
-          await loadInitialState();
+          setStatus("warn", "Bağlanıyor...");
           connectSSE();
         } catch (e) {
-          setStatus("err", "Anahtar / Bağlantı hatası");
-          $("setupCard").classList.remove("hidden");
-          showToast(e.message || "Bağlantı başarısız");
+          if (e.status !== 401) {
+            if (eventSource) {
+              eventSource.close();
+              eventSource = null;
+            }
+            setStatus("err", "Hata — bağlantı kurulamadı");
+            $("setupCard").classList.remove("hidden");
+            renderErrorBox(
+              $("setupAlert"),
+              explainTransferError(e, "connect"),
+              e.message || String(e)
+            );
+            showToast("Hata: " + (e.message || "Bağlantı başarısız"));
+          }
         }
       }
+
+      // ================= UI EVENT LISTENERS =================
 
       $("saveManualKeyBtn").addEventListener("click", () => {
         const val = $("manualLinkInput").value;
@@ -577,25 +2107,132 @@
         location.reload();
       });
 
-      $("pickFilesBtn").addEventListener("click", () => $("fileInput").click());
-      $("fileInput").addEventListener("change", async (e) => {
-        try {
-          await uploadFiles(e.target.files);
-        } catch (err) {
-          showToast("Gönderim hatası: " + err.message);
-        } finally {
-          e.target.value = "";
+      $("manualLinkInput").addEventListener("keydown", (e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          $("saveManualKeyBtn").click();
         }
       });
 
-      $("copyIncomingBtn").addEventListener("click", async () => {
-        if (!latestClipStr) return;
-        try {
-          await navigator.clipboard.writeText(latestClipStr);
-          showToast("Panoya kopyalandı");
-        } catch {
-          showToast("Tarayıcı izni reddedildi, metni seçip kopyala");
+      $("deviceNameBtn").addEventListener("click", () => {
+        const current = getDeviceName();
+        const next = prompt("Mac ekranında görünecek cihaz adı:", current);
+        if (next === null) return;
+        const clean = next.trim().slice(0, 40);
+        if (clean) {
+          localStorage.setItem(DEVICE_NAME_KEY, clean);
+        } else {
+          localStorage.removeItem(DEVICE_NAME_KEY);
         }
+        updateDeviceBadge();
+        if (authToken && !authInvalidated) {
+          connectSSE();
+        }
+      });
+
+      // Dropzone & File Picker
+      const dropZone = $("dropZone");
+      $("pickFilesBtn").addEventListener("click", () => $("fileInput").click());
+      dropZone.addEventListener("click", () => $("fileInput").click());
+      dropZone.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          $("fileInput").click();
+        }
+      });
+
+      $("fileInput").addEventListener("change", (e) => {
+        enqueueUploads(e.target.files);
+        e.target.value = "";
+      });
+
+      dropZone.addEventListener("dragover", (e) => {
+        e.preventDefault();
+        dropZone.classList.add("dragover");
+      });
+      dropZone.addEventListener("dragleave", () => {
+        dropZone.classList.remove("dragover");
+      });
+      dropZone.addEventListener("drop", (e) => {
+        e.preventDefault();
+        dropZone.classList.remove("dragover");
+        if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) {
+          enqueueUploads(e.dataTransfer.files);
+        }
+      });
+
+      // Full-window drag & drop
+      function hasFilesTransfer(e) {
+        if (!e.dataTransfer || !e.dataTransfer.types) return false;
+        return Array.from(e.dataTransfer.types).includes("Files");
+      }
+
+      window.addEventListener("dragenter", (e) => {
+        if (!hasFilesTransfer(e) || $("mainUI").classList.contains("hidden")) return;
+        e.preventDefault();
+        dragDepth++;
+        $("globalDropOverlay").classList.remove("hidden");
+      });
+      window.addEventListener("dragover", (e) => {
+        if (!hasFilesTransfer(e)) return;
+        e.preventDefault();
+      });
+      window.addEventListener("dragleave", (e) => {
+        if (!hasFilesTransfer(e)) return;
+        dragDepth = Math.max(0, dragDepth - 1);
+        if (dragDepth === 0) {
+          $("globalDropOverlay").classList.add("hidden");
+        }
+      });
+      window.addEventListener("drop", (e) => {
+        dragDepth = 0;
+        $("globalDropOverlay").classList.add("hidden");
+        if ($("mainUI").classList.contains("hidden")) return;
+        if (e.target !== dropZone && !dropZone.contains(e.target)) {
+          if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) {
+            e.preventDefault();
+            enqueueUploads(e.dataTransfer.files);
+          }
+        }
+      });
+
+      // Paste image or files anywhere in mainUI
+      window.addEventListener("paste", (e) => {
+        if ($("mainUI").classList.contains("hidden")) return;
+        const cd = e.clipboardData;
+        if (!cd) return;
+        const pastedImages = [];
+        const pastedFiles = [];
+        if (cd.items) {
+          for (const item of cd.items) {
+            if (item.kind === "file") {
+              const f = item.getAsFile();
+              if (!f) continue;
+              if ((f.type || "").startsWith("image/")) {
+                const ext = (f.type.split("/")[1] || "png").replace(/[^a-z0-9]/gi, "");
+                const named = new File([f], `Pano_${Date.now()}.${ext}`, { type: f.type });
+                pastedImages.push(named);
+              } else {
+                pastedFiles.push(f);
+              }
+            }
+          }
+        }
+        if (pastedImages.length) {
+          e.preventDefault();
+          enqueueUploads(pastedImages, { clip: true });
+        } else if (pastedFiles.length) {
+          e.preventDefault();
+          enqueueUploads(pastedFiles);
+        }
+      });
+
+      // Clipboard buttons
+      $("copyIncomingBtn").addEventListener("click", () => copyTextToClipboard(latestClipStr));
+
+      $("toggleClipHistoryBtn").addEventListener("click", () => {
+        clipHistoryExpanded = !clipHistoryExpanded;
+        renderClipboardHistory();
       });
 
       $("sendClipBtn").addEventListener("click", async () => {
@@ -609,22 +2246,85 @@
         }
       });
 
+      $("sendClipInput").addEventListener("keydown", (e) => {
+        if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {
+          e.preventDefault();
+          $("sendClipBtn").click();
+        }
+      });
+
       $("pasteAndSendBtn").addEventListener("click", async () => {
+        // Try reading image or text via Async Clipboard API first
+        if (navigator.clipboard && navigator.clipboard.read) {
+          try {
+            const items = await navigator.clipboard.read();
+            for (const item of items) {
+              const imgType = item.types.find((t) => t.startsWith("image/"));
+              if (imgType) {
+                const blob = await item.getType(imgType);
+                const ext = (imgType.split("/")[1] || "png").replace(/[^a-z0-9]/gi, "");
+                const file = new File([blob], `Pano_${Date.now()}.${ext}`, { type: imgType });
+                enqueueUploads([file], { clip: true });
+                return;
+              }
+            }
+            for (const item of items) {
+              if (item.types.includes("text/plain")) {
+                const blob = await item.getType("text/plain");
+                const text = await blob.text();
+                if (text && text.trim()) {
+                  await sendClipboardText(text);
+                  return;
+                }
+              }
+            }
+          } catch {}
+        }
+
+        // Fallback to readText
         try {
           const text = await navigator.clipboard.readText();
           if (!text) {
-            showToast("Telefon panosu boş");
+            showToast("Cihaz panosu boş");
             return;
           }
           await sendClipboardText(text);
         } catch {
-          showToast("Pano okuma izni verilmedi, kutuya yapıştır");
+          showToast("Pano izni verilmedi — kutuya yapıştırabilirsin");
         }
       });
 
+      $("syncNowBtn").addEventListener("click", async () => {
+        await syncStateQuietly();
+        if (!eventSource || eventSource.readyState === EventSource.CLOSED) {
+          connectSSE();
+        }
+        showToast("Durum güncellendi");
+      });
+
       $("resetKeyBtn").addEventListener("click", () => {
+        if (!confirm("Eşleştirme anahtarı sıfırlansın mı?")) return;
         localStorage.removeItem(STORAGE_KEY);
         location.reload();
+      });
+
+      // Reconnect / sync cleanly when mobile tab wakes up or Wi-Fi returns
+      document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "visible" && authToken && !authInvalidated) {
+          syncStateQuietly();
+          if (!eventSource || eventSource.readyState === EventSource.CLOSED) {
+            connectSSE();
+          }
+        }
+      });
+
+      window.addEventListener("online", () => {
+        if (authToken && !authInvalidated) {
+          syncStateQuietly();
+          if (!eventSource || eventSource.readyState === EventSource.CLOSED) {
+            connectSSE();
+          }
+        }
       });
 
       boot();

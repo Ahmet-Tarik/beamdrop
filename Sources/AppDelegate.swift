@@ -61,6 +61,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var statusItem: NSStatusItem!
     private var popover: NSPopover!
     private var transferManager: TransferManager!
+    private let uiState = MenuUIState()
     private var eventMonitor: Any?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -70,7 +71,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         popover.contentSize = NSSize(width: 368, height: 540)
         // Stays open while the user goes to Finder to drag files in; closed via the icon or Esc.
         popover.behavior = .applicationDefined
-        popover.contentViewController = NSHostingController(rootView: MenuBarView(manager: transferManager))
+        popover.contentViewController = NSHostingController(rootView: MenuBarView(manager: transferManager, uiState: uiState))
         self.popover = popover
 
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
@@ -103,13 +104,32 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         eventMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
             guard let self = self, self.popover.isShown else { return event }
-            if event.keyCode == 53 { // Esc
+            if event.keyCode == 53 { // Esc: close Settings or QR first, then popover
+                if self.uiState.showSettings {
+                    self.uiState.showSettings = false
+                    return nil
+                }
+                if self.uiState.showQR {
+                    self.uiState.showQR = false
+                    return nil
+                }
                 self.popover.performClose(nil)
                 return nil
             }
-            // ⌘V anywhere in the BeamDrop window (except while typing in a text field) sends the clipboard
             let mods = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
-            if mods == .command, event.charactersIgnoringModifiers?.lowercased() == "v",
+            let key = event.charactersIgnoringModifiers?.lowercased()
+            // ⌘O sends files
+            if mods == .command, key == "o" {
+                self.transferManager.chooseAndSendFiles()
+                return nil
+            }
+            // ⌘⇧V sends clipboard anytime; ⌘V also sends clipboard when not typing in a text field
+            if mods == [.command, .shift], key == "v" {
+                self.transferManager.sendPasteboardContents()
+                self.flashIcon()
+                return nil
+            }
+            if mods == .command, key == "v",
                !(NSApp.keyWindow?.firstResponder is NSTextView) {
                 self.transferManager.sendPasteboardContents()
                 self.flashIcon()

@@ -1,11 +1,13 @@
 {
+  "id": "/",
   "name": "BeamDrop",
   "short_name": "BeamDrop",
-  "description": "MacBook ve Samsung arası şifreli dosya ve pano aktarımı",
+  "description": "Mac ile cihazlar arası uçtan uca şifreli dosya ve pano aktarımı",
   "start_url": "/",
+  "scope": "/",
   "display": "standalone",
   "background_color": "#0b0f19",
-  "theme_color": "#2563eb",
+  "theme_color": "#0b0f19",
   "icons": [
     {
       "src": "/icon.png",

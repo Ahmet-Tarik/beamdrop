@@ -1,12 +1,12 @@
 <resources>
-    <color name="bg">#0F1115</color>
+    <color name="bg">#0B0E14</color>
     <style name="Theme.BeamDrop" parent="android:Theme.Material.NoActionBar">
         <item name="android:windowBackground">@color/bg</item>
-        <item name="android:colorAccent">#3B82F6</item>
+        <item name="android:colorAccent">#60A5FA</item>
     </style>
     <style name="Theme.BeamDrop.Dialog" parent="android:Theme.Material.Dialog.NoActionBar">
         <item name="android:windowBackground">@android:color/transparent</item>
         <item name="android:windowCloseOnTouchOutside">false</item>
-        <item name="android:colorAccent">#3B82F6</item>
+        <item name="android:colorAccent">#60A5FA</item>
     </style>
 </resources>

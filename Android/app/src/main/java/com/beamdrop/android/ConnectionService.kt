@@ -21,6 +21,7 @@ class ConnectionService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         BeamRepo.init(this)
         if (intent?.action == ACTION_STOP) {
+            BeamRepo.stopConnection()
             ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
             stopSelf()
             return START_NOT_STICKY

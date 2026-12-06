@@ -30,6 +30,10 @@
     <true/>
     <key>NSLocalNetworkUsageDescription</key>
     <string>BeamDrop, aynı Wi-Fi ağındaki Samsung telefonunuzla şifreli dosya ve pano paylaşımı yapmak için yerel ağ erişimi kullanır.</string>
+    <key>NSBonjourServices</key>
+    <array>
+        <string>_beamdrop._tcp</string>
+    </array>
     <key>CFBundleDocumentTypes</key>
     <array>
         <dict>

@@ -1,13 +1,13 @@
 <resources>
-    <color name="bg">#F4F5F7</color>
-    <color name="ic_bg">#2563EB</color>
+    <color name="bg">#F6F7FA</color>
+    <color name="ic_bg">#1D4ED8</color>
     <style name="Theme.BeamDrop" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">@color/bg</item>
-        <item name="android:colorAccent">#2563EB</item>
+        <item name="android:colorAccent">#1D4ED8</item>
     </style>
     <style name="Theme.BeamDrop.Dialog" parent="android:Theme.Material.Light.Dialog.NoActionBar">
         <item name="android:windowBackground">@android:color/transparent</item>
         <item name="android:windowCloseOnTouchOutside">false</item>
-        <item name="android:colorAccent">#2563EB</item>
+        <item name="android:colorAccent">#1D4ED8</item>
     </style>
 </resources>

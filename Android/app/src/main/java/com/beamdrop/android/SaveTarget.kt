@@ -22,9 +22,10 @@ object SaveTarget {
         if (mime.isBlank() || mime == "application/octet-stream") guessMime(name) else mime
 
     fun create(ctx: Context, name: String, mime: String): Uri {
+        val safeName = sanitizeFilename(name)
         val values = ContentValues().apply {
-            put(MediaStore.Downloads.DISPLAY_NAME, name)
-            put(MediaStore.Downloads.MIME_TYPE, effectiveMime(name, mime))
+            put(MediaStore.Downloads.DISPLAY_NAME, safeName)
+            put(MediaStore.Downloads.MIME_TYPE, effectiveMime(safeName, mime))
             put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/BeamDrop")
             put(MediaStore.Downloads.IS_PENDING, 1)
         }
@@ -35,6 +36,11 @@ object SaveTarget {
     fun finish(ctx: Context, uri: Uri) {
         val values = ContentValues().apply { put(MediaStore.Downloads.IS_PENDING, 0) }
         ctx.contentResolver.update(uri, values, null, null)
+    }
+
+    fun delete(ctx: Context, uri: Uri?) {
+        if (uri == null) return
+        runCatching { ctx.contentResolver.delete(uri, null, null) }
     }
 
     fun viewIntent(uri: Uri, name: String, mime: String): Intent =

@@ -13,13 +13,14 @@ import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
+import java.util.concurrent.atomic.AtomicInteger
 
 object Notifier {
     const val CH_SERVICE = "connection"
     const val CH_EVENTS = "events"
     const val ID_SERVICE = 1
     const val ID_CLIP = 2
-    private var nextId = 100
+    private val nextId = AtomicInteger(100)
 
     private const val PI_FLAGS = PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
 
@@ -109,8 +110,9 @@ object Notifier {
     }
 
     fun fileOffer(ctx: Context, item: OfferItem) {
+        val id = nextId.getAndIncrement()
         post(
-            ctx, nextId++,
+            ctx, id,
             base(ctx, CH_EVENTS)
                 .setContentTitle("Mac bir dosya gönderiyor")
                 .setContentText("${item.name} · ${formatSize(item.size)} — indirmek için dokun")
@@ -120,9 +122,10 @@ object Notifier {
     }
 
     fun fileSaved(ctx: Context, item: OfferItem, uri: Uri) {
-        val open = PendingIntent.getActivity(ctx, nextId, SaveTarget.viewIntent(uri, item.name, item.mime), PI_FLAGS)
+        val id = nextId.getAndIncrement()
+        val open = PendingIntent.getActivity(ctx, id, SaveTarget.viewIntent(uri, item.name, item.mime), PI_FLAGS)
         post(
-            ctx, nextId++,
+            ctx, id,
             base(ctx, CH_EVENTS)
                 .setContentTitle("Dosya alındı")
                 .setContentText("${item.name} · İndirilenler/BeamDrop")
@@ -133,7 +136,7 @@ object Notifier {
     }
 
     fun clipboardImage(ctx: Context, item: OfferItem, uri: Uri) {
-        val open = PendingIntent.getActivity(ctx, nextId, SaveTarget.viewIntent(uri, item.name, item.mime), PI_FLAGS)
+        val open = PendingIntent.getActivity(ctx, nextId.getAndIncrement(), SaveTarget.viewIntent(uri, item.name, item.mime), PI_FLAGS)
         post(
             ctx, ID_CLIP,
             base(ctx, CH_EVENTS)
@@ -147,7 +150,7 @@ object Notifier {
 
     fun uploaded(ctx: Context, name: String) {
         post(
-            ctx, nextId++,
+            ctx, nextId.getAndIncrement(),
             base(ctx, CH_EVENTS)
                 .setContentTitle("Mac'e gönderildi")
                 .setContentText(name)
@@ -159,7 +162,7 @@ object Notifier {
 
     fun failed(ctx: Context, title: String, msg: String) {
         post(
-            ctx, nextId++,
+            ctx, nextId.getAndIncrement(),
             base(ctx, CH_EVENTS)
                 .setContentTitle(title)
                 .setContentText(msg)

@@ -16,6 +16,30 @@ object B64 {
 
 fun sha256(b: ByteArray): ByteArray = MessageDigest.getInstance("SHA-256").digest(b)
 
+fun caFingerprint(caDer: ByteArray): String = B64.urlEncode(sha256(caDer))
+
+/**
+ * Strips path separators, leading dots, and control characters so remote filenames
+ * cannot escape target directories or create hidden dotfiles.
+ */
+fun sanitizeFilename(raw: String, fallback: String = "dosya"): String {
+    val leaf = raw.replace('\\', '/').substringAfterLast('/')
+    val cleaned = buildString(leaf.length) {
+        for (ch in leaf) {
+            if (ch.code >= 0x20 && ch.code != 0x7F && ch != ':') append(ch)
+        }
+    }.trim().trimStart('.')
+    if (cleaned.isEmpty() || cleaned == "." || cleaned == "..") return fallback
+    if (cleaned.length <= 200) return cleaned
+    val dot = cleaned.lastIndexOf('.')
+    if (dot > 0 && cleaned.length - dot <= 16) {
+        val ext = cleaned.substring(dot)
+        val stem = cleaned.substring(0, (200 - ext.length).coerceAtLeast(1))
+        return stem + ext
+    }
+    return cleaned.take(200)
+}
+
 /**
  * Mirrors the Mac's CryptoManager (CryptoKit):
  *  - AES-256-GCM, wire format = nonce(12) || ciphertext || tag(16)  (CryptoKit "combined")
@@ -39,8 +63,11 @@ class BeamCrypto(key: ByteArray) {
         .joinToString("") { "%02X".format(it.toInt() and 0xFF) }
         .let { it.substring(0, 4) + "-" + it.substring(4) }
 
-    fun encrypt(plain: ByteArray): ByteArray {
-        val iv = ByteArray(12).also { random.nextBytes(it) }
+    fun encrypt(plain: ByteArray): ByteArray =
+        encryptWithNonce(plain, ByteArray(12).also { random.nextBytes(it) })
+
+    internal fun encryptWithNonce(plain: ByteArray, iv: ByteArray): ByteArray {
+        require(iv.size == 12) { "IV 12 bayt olmalı" }
         val c = Cipher.getInstance("AES/GCM/NoPadding")
         c.init(Cipher.ENCRYPT_MODE, aesKey, GCMParameterSpec(128, iv))
         return iv + c.doFinal(plain)
